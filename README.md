@@ -14,11 +14,13 @@
 
 ## Evaluation
 
-On 16 screened SWE-Bench Pro tasks, the agent stated a check before editing and showed a passing result after the last edit in 42% of trials with anchorloop versus 6% without it (+35 percentage points; 95% CI: +15 to +56).
-The task pass rate was 46% versus 29% (+17 percentage points; 95% CI: −4 to +38), which does not establish an improvement.
-The small, screened sample and single model limit how far the results generalize.
+- [Random draw of 60 SWE-Bench Pro tasks](docs/evals/2026-11-28-swepro-rand60.md): On the 55 tasks that ran in both arms, there was no clear pass-rate difference (+2.7 percentage points; 95% CI: −4.5 to +10.0).
+  The share of trials with a check stated before editing and a passing result shown after the last edit rose from 12% to 64% (+52 points; 95% CI: +38 to +65).
+- [Screened set of 16 tasks](docs/evals/2026-11-28-swepro-pro-16.md): The same process measure rose from 6% to 42% (+35 points; 95% CI: +15 to +56).
+  The pass rate was 46% with anchorloop and 29% without it (+17 points; 95% CI: −4 to +38).
 
-[Full evaluation report](docs/evals/2026-11-28-swepro-pro-16.md)
+Both runs used one model at one reasoning setting; the first comparison omits five drawn tasks, and the second used a small, screened set.
+Neither run establishes a pass-rate improvement.
 
 ## Skills
 
