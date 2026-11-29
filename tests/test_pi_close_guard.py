@@ -6,13 +6,14 @@ import subprocess
 import unittest
 from pathlib import Path
 
-EXTENSION = Path(__file__).resolve().parent.parent / "pi" / "close-guard.ts"
+REPO = Path(__file__).resolve().parent.parent
+EXTENSION = REPO / "pi" / "close-guard.ts"
 
 HARNESS = """
 const [extensionUrl, branchJson, entriesJson] = process.argv.slice(1);
 const handlers = {};
 const tools = [];
-const pi = { getAllTools: () => [{ name: 'todo', parameters: { properties: JSON.parse(process.argv[4]) } }], on: (event, fn) => { (handlers[event] ??= []).push(fn); }, registerTool: (tool) => tools.push(tool.name) };
+const pi = { getAllTools: () => JSON.parse(process.argv[4]), on: (event, fn) => { (handlers[event] ??= []).push(fn); }, registerTool: (tool) => tools.push(tool.name) };
 const { default: register } = await import(extensionUrl);
 register(pi);
 const branch = JSON.parse(branchJson);
@@ -64,9 +65,11 @@ def bash(call_id: str, command: str, ok: bool = True) -> list[dict]:
 
 @unittest.skipUnless(shutil.which("node"), "node is required to load the pi extension")
 class TestCloseGuard(unittest.TestCase):
-    def settle(self, branch: list[dict], entries: list[dict] | None = None, ledger: bool = True) -> dict:
-        proc = subprocess.run(["node", "--input-type=module", "-e", HARNESS, EXTENSION.as_uri(), json.dumps(branch), json.dumps(entries or []), json.dumps({"evidence": {}} if ledger else {})],
-                              capture_output=True, text=True)
+    def settle(self, branch: list[dict], entries: list[dict] | None = None, ledger: bool = True, todo: bool = True) -> dict:
+        """Runs the settle handler in this repository; `ledger` offers a todo tool with evidence, `todo` any todo tool at all."""
+        tools = [{"name": "todo", "parameters": {"properties": {"evidence": {}} if ledger else {}}}] if todo else []
+        proc = subprocess.run(["node", "--input-type=module", "-e", HARNESS, EXTENSION.as_uri(), json.dumps(branch), json.dumps(entries or []), json.dumps(tools)],
+                              capture_output=True, text=True, cwd=REPO)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return json.loads(proc.stdout.strip().splitlines()[-1])
 
@@ -408,15 +411,52 @@ class TestCloseGuard(unittest.TestCase):
             self.assertIsNone(line)
         self.assertIsNone(self.notice([*branch[:4], *edit("e1"), todos({**task, "status": "deleted"}, other)]))
 
-    def test_a_change_after_a_pass_starts_a_new_stretch(self):
-        branch, line = self.deliver([say("Anchor: `make check`"), *edit("e1")])
+    def test_a_change_after_a_pass_starts_a_new_stretch_with_the_ledger(self):
+        branch, line = self.deliver([say("Anchor: `make check`"), todos({"id": 1, "subject": "later", "status": "pending"}), *edit("e1")])
         self.assertIn("`make check`", line)
         branch, line = self.deliver([*branch, *bash("b1", "make check"), *edit("e2")])
         self.assertIn("`make check`", line)
         legacy = {"type": "custom_message", "customType": "anchorloop-close-guard", "content": "old", "details": {"change": "r-e1"}}
         self.assertIsNone(self.notice([say("Anchor: `make check`"), *edit("e1"), legacy]), "a notice from before scopes still counts")
 
-    def test_a_parent_edit_beside_a_child_todo_is_the_session_s(self):
+    def test_a_report_is_a_prose_file_outside_the_repository_or_under_scratch_tmp_or_reviews(self):
+        anchored = lambda path: [user("Fix it.\nAnchor: `make check`"), *edit("e1", path)]
+        for path in ("/tmp/x.md", "~/Downloads/x.md", str(Path.home() / "Downloads" / "x.txt"), "tmp/notes.md", "docs/reviews/r1.md", str(REPO / "scratch" / "a.md")):
+            with self.subTest(path=path):
+                self.assertIsNone(self.notice(anchored(path)))
+        for path in ("README.md", "AGENTS.md", "CLAUDE.md", str(REPO / "README.zh-TW.md"), "docs/guide.md", "notes/run.txt"):
+            with self.subTest(path=path):
+                self.assertIn("`make check`", self.notice(anchored(path)), "a deliverable in the repository is a prose change")
+        self.assertIn("`make check`", self.notice(anchored("/tmp/fix.py")), "code outside the repository is still a change")
+        self.assertIsNone(self.notice([*anchored("src/app.py"), *bash("b1", "make check"), *edit("e2", "README.md")]), "code outranks later prose")
+
+    def test_env_a_no_ledger_and_no_todo_tool_behaves_as_3_6_0(self):
+        for brief, expected in (("Fix the parser.\nAnchor: `pytest -q`", "`pytest -q`"), ("Fix the parser.", "Anchor:")):
+            with self.subTest(brief=brief):
+                branch = [user(brief), *edit("e1"), *bash("b1", "git diff")]
+                out = self.settle(branch, ledger=False, todo=False)["result"]
+                self.assertIn(expected, self.line(out), "the parent's own unchecked code edit is named")
+                for later in (edit("e2"), [*bash("b2", "pytest -q"), *edit("e3")]):
+                    self.assertIsNone(self.settle([*branch, out["entries"][-1], *later], ledger=False, todo=False)["result"], "one line per session, as in 3.6.0")
+        self.assertIsNone(self.settle([say("Anchor: `pytest -q`"), *edit("e1"), *bash("b1", "pytest -q")], ledger=False, todo=False)["result"])
+
+    def test_env_b_the_ledger_without_sb(self):
+        task = {"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check"}
+        own = [call("todo", "t", action="create", subject="fix", anchor="make check"), todos(task), result("todo", "t"), *edit("e1")]
+        self.assertIn("`make check` after the last change under #1", self.notice(own))
+        self.assertIn("todo update on #1", self.notice([*own, *bash("b1", "make check")]))
+        self.assertIn("`make check`", self.notice([say("Anchor: `make check`"), todos({**task, "status": "pending"}), *edit("e1")]))
+        self.assertIn("Anchor:", self.notice([todos({**task, "status": "pending"}), *edit("e1")]))
+
+    def test_env_c_the_ledger_with_a_non_sb_subagent(self):
+        task = {"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check", "owner": "helper"}
+        reported = [{"command": "make check", "result": "pass", "ref": "run:helper"}]
+        branch = [todos(task), call("Task", "k1", prompt="Fix it."), result("Task", "k1", text="Done; make check passes."),
+                  call("todo", "r", action="update", id=1, evidence=reported), todos({**task, "evidence": reported}), result("todo", "r"), *edit("e1")]
+        self.assertIn("`make check` after the last change under #1", self.notice(branch), "a child with no ledger binding or child: ref leaves the edit with #1")
+        self.assertIn("`make check`", self.notice([say("Anchor: `make check`"), todos({**task, "status": "completed"}), *edit("e2")]))
+
+    def test_env_d_sb_a_parent_edit_beside_a_child_todo_is_the_session_s(self):
         child = {"id": 5, "subject": "fix", "status": "in_progress", "anchor": "npm test", "metadata": {"herdr": {"name": "w1"}}}
         mine = {"id": 6, "subject": "docs", "status": "in_progress", "anchor": "make docs"}
         line = self.notice([say("Anchor: `make check`"), todos(child), *edit("e1")])

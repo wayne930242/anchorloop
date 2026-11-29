@@ -21,7 +21,7 @@ session 的 anchor 是 brief（也就是第一則使用者訊息）或 agent 文
 anchor 裡每個反引號包住的指令都是一項檢查；沒有反引號的 todo anchor 整個視為一條指令，除非它讀起來是文句：以大寫字母開頭（`ENV=` 這類環境變數設定除外），或含換行、CJK 文字，或含 `, `、`; ` 分隔。
 宣告的 anchor 若沒有指令，例如 reviewer 的判定或某個人的驗收，不在判斷範圍內；讀起來是文句的 todo anchor，要靠記在該 todo 上的通過 evidence 達成。
 
-變更是成功的 `write` 或 `edit`，報告與計畫除外：位在 `scratch/`、`tmp/` 或 `*reviews/` 目錄（含 `/tmp`）下的文字檔（`.md`、`.markdown`、`.txt`、`.rst`），或路徑裡沒有 `docs/`、`skills/` 目錄的 Markdown 檔。程式變更之後寫的其他文字檔不會移動最後一次變更，所以檢查之後才寫的 changelog 不會讓檢查失效。
+變更是成功的 `write` 或 `edit`，報告與計畫除外：位在 session 的 repository 之外（從工作目錄往上最近一個含 `.git` 的目錄，沒有則是工作目錄本身）、`/tmp` 之下，或 repository 裡 `scratch/`、`tmp/`、`*reviews/` 目錄之下的文字檔（`.md`、`.markdown`、`.txt`、`.rst`）。其他文字檔，例如根目錄的 `README.md` 或 `AGENTS.md`，都算變更，但程式變更之後寫的文字檔不會移動最後一次變更，所以檢查之後才寫的 changelog 不會讓檢查失效。
 每次變更屬於改動當下進行中的 todo，其中有 anchor 的存在時只屬於那些；沒有進行中的 todo 時，屬於 session。工作在子代理裡進行的 todo 不承接變更：帳本把子代理的執行綁到它身上（`metadata.herdr`），或它帶有 `ref` 為 `child:<id>` 的 evidence；父代理在它旁邊做的變更屬於 session，子代理自己的編輯則在子代理的 session 裡。
 一次檢查的執行，是指令內容包含該檢查文字的 `bash` 呼叫，或以 `MonitorCreate` 啟動、結果已送回的 monitor（連續空白視為一個），所以 `uv run pytest -q tests/` 也算 `pytest -q` 的執行。
 結束代碼為 0 的執行才算通過；`todo` 呼叫記下的每一筆 `evidence`，都算作其 `command` 所含每項檢查的一次執行，依 `result` 算通過或失敗，而一項檢查以最晚的執行或紀錄為準。todo 只計記在它身上的紀錄；session 計所有紀錄。
@@ -34,7 +34,7 @@ anchorloop: no passing run of `pytest -q` after the last change under #3.
 ```
 
 文句式的 anchor 則改為 `anchorloop: the anchor of #3 names no command; once it is met, record evidence for #3 with todo update.`；同時有好幾項該提醒時，那一行列出最晚的一項，其餘列在 `Also:` 之後。
-提醒過後，那一行列到的每個範圍都保持安靜，直到之後有通過的執行或紀錄、其後又有變更，或者（對有指令 anchor 的 todo）直到清單裡那個 todo 本身有變動；其他 todo 的變動不會讓提醒回來。
+提醒過後，那一行列到的每個範圍都保持安靜，直到之後有通過的執行或紀錄、其後又有變更，或者（對有指令 anchor 的 todo）直到清單裡那個 todo 本身有變動；其他 todo 的變動不會讓提醒回來。branch 上沒有 `todo/v1` 快照時，一行提醒管到 session 結束，與 3.6.0 相同。
 檢查仍缺就標為完成的 todo，在完成時再提醒一次，之後不再提醒；刪除的 todo 不會被提醒；文句式的 anchor 每一段連續變更只提醒一次。
 變更所屬的 todo 在等待時，守門也不提醒，也就是該 todo 尚未完成，且設了 `metadata.waitsOn`，或 `metadata.until` 的時間還沒到（即 pi-todo-ledger 的 `waitsOn`、`until` 欄位；`until` 須是以 `T` 連接、日期真實存在的 ISO 日期或日期時間，也就是帳本與 straw-boss 接受的格式）；session 的變更，則在每個進行中的 todo 都在等待時不提醒，但最後一次變更之後有 todo 被標為完成時仍會提醒。
 

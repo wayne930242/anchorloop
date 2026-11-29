@@ -12,6 +12,9 @@
  * todo is named once at closing, a deleted one never; a waiting todo is not named. All is read from the session branch.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export const NOTICE_TYPE = "anchorloop-close-guard";
 
@@ -39,8 +42,16 @@ const PROSY = /^(?![A-Z][A-Z0-9_]*=)[A-Z]|\n|[,;](?:\s|$)|[\p{Script=Han}\p{Scri
 const partsOf = (message: Message): Part[] => (Array.isArray(message.content) ? (message.content as Part[]) : []);
 const textOf = (message: Message) => typeof message.content === "string" ? message.content : partsOf(message).map(p => p.type === "text" ? p.text ?? "" : "").join("\n");
 const PROSE = /\.(?:md|markdown|txt|rst)$/i;
-/** A report or plan: prose under a `scratch/`, `tmp/` or `*reviews/` directory, or Markdown with no `docs/` or `skills/` directory in its path. */
-const REPORT = /(?:^|\/)(?:scratch|tmp|[\w.-]*reviews)\/(?:.*\/)?[^/]*\.(?:md|markdown|txt|rst)$|^(?!(?:.*\/)?(?:docs|skills)\/).*\.(?:md|markdown)$/i;
+/** The session's repository: the nearest directory up from `cwd` holding `.git`, else `cwd`. */
+export function repoRoot(cwd: string): string {
+	for (let dir = resolve(cwd); ; dir = dirname(dir)) if (existsSync(join(dir, ".git"))) return dir; else if (dirname(dir) === dir) return resolve(cwd);
+}
+/** A report or plan: a prose file outside the repository, under `/tmp`, or under a `scratch/`, `tmp/` or `*reviews/` directory of it. */
+export function isReport(path: string, cwd: string, root: string): boolean {
+	if (!PROSE.test(path)) return false;
+	const abs = resolve(cwd, path.replace(/^~(?=\/|$)/, homedir())), inside = relative(root, abs);
+	return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside) || /^\/(?:private\/)?tmp\//.test(abs) || /(?:^|\/)(?:scratch|tmp|[\w.-]*reviews)\//i.test(inside);
+}
 const ISO = /^\d{4}-\d\d-\d\d(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?)?$/;
 /** An ISO date or date-time on a real calendar day still ahead: the rule of pi-todo-ledger and pi-straw-boss (src/todoledger.ts). */
 const ahead = (s: unknown) => typeof s === "string" && ISO.test(s) && new Date(Date.parse(s.slice(0, 10)) || 0).toISOString().startsWith(s.slice(0, 10)) && Date.parse(s) > Date.now();
@@ -69,7 +80,7 @@ export interface Verdict {
 }
 
 /** Reads the branch in order and judges each scope that holds a change of this session. */
-export function read(branch: readonly Entry[]): Verdict[] {
+export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoRoot(cwd)): Verdict[] {
 	const snapshot = (e: Entry) => e.type === "custom" && e.customType === "todo/v1" && e.data?.v === 1 && Array.isArray(e.data.tasks);
 	const ledger = branch.some(snapshot);
 	const calls = new Map<string, Part>(), monitors = new Map<string, string>();
@@ -130,7 +141,7 @@ export function read(branch: readonly Entry[]): Verdict[] {
 			const ok = typeof code === "number" ? code === 0 : message.isError !== true;
 			const args = part.arguments;
 			const path = String(args?.path ?? "");
-			if ((part.name === "write" || part.name === "edit") && ok && !REPORT.test(path)) {
+			if ((part.name === "write" || part.name === "edit") && ok && !isReport(path, cwd, root)) {
 				const doing = tasks.filter(t => t?.status === "in_progress" && !childs(t)), anchored = doing.filter(ownAnchor);
 				for (const t of [...(anchored.length ? anchored : doing), ...(doing.length ? [] : [undefined])]) {
 					const key = t ? `#${t.id}` : "session";
@@ -174,7 +185,8 @@ export function read(branch: readonly Entry[]): Verdict[] {
 		const evidence = mine.at(-1), evidenced = !!evidence && evidence.seq > last.seq && evidence.ok;
 		passed = Math.max(passed, ...mine.filter(r => r.ok).map(r => r.seq));
 		const red = prose || commands === undefined ? !evidenced : missing.length > 0;
-		const start = (s.changes.find(c => c.seq > passed) ?? s.changes[0]).seq; // the first change of the stretch no pass covers
+		// The first change of the stretch no pass covers; without the ledger, as in 3.6.0, one line holds for the rest of the session.
+		const start = ledger ? (s.changes.find(c => c.seq > passed) ?? s.changes[0]).seq : -1;
 		const notice = Math.max(s.notice, legacy);
 		const quiet = !task ? notice > start || lastClose < last.seq && doing.length > 0 && doing.every(waits)
 			: prose ? notice > start || waits(task)
@@ -202,7 +214,7 @@ export function notice(verdicts: readonly Verdict[]): { line: string; scopes: st
 
 export default function closeGuard(pi: ExtensionAPI) {
 	pi.on("agent_before_settle", (event, ctx) => {
-		const verdicts = read(ctx.sessionManager.getBranch() as Entry[]);
+		const verdicts = read(ctx.sessionManager.getBranch() as Entry[], ctx.cwd);
 		const ledger = pi.getAllTools().some(t => t.name === "todo" && t.parameters.properties?.evidence);
 		const handoff = ledger ? verdicts.filter(v => v.handoff).sort((a, b) => b.seq - a.seq)[0] : undefined;
 		const due = handoff ? undefined : notice(verdicts);
