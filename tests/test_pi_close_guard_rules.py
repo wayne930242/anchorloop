@@ -125,8 +125,7 @@ class TestCloseGuardRules(unittest.TestCase):
         got = self.call(["judge", ["make check", "npm test"], [run(1, "make check"), run(5, "cd svc && npm test")], [], 3],
                         ["judge", ["make check"], [run(4, "make check")], [{**run(6, "make check", False), "task": 1}], 3],
                         ["judge", ["make check"], [run(4, "echo make check")], [], 3])
-        self.assertEqual(got, [{"missing": ["make check"], "runIds": [1, 5], "passed": 5}, {"missing": ["make check"], "runIds": [4], "passed": 4},
-                               {"missing": [], "runIds": [], "passed": 4}])
+        self.assertEqual(got, [{"missing": ["make check"], "runIds": [1, 5]}, {"missing": ["make check"], "runIds": [4]}, {"missing": [], "runIds": []}])
 
 
 if __name__ == "__main__":

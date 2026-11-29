@@ -106,11 +106,10 @@ export function isReport(path: string, cwd: string, root: string): boolean {
 
 /**
  * How each command stands after the change at `after`: missing when its latest run or evidence row (the later wins) came before it
- * or failed; `runIds` holds the latest runs that invoke a command as written, and `passed` the last passing run or row that counts.
+ * or failed; `runIds` holds the latest runs that invoke a command as written.
  */
 export function judge(commands: readonly string[], runs: readonly Run[], rows: readonly Run[], after: number) {
 	const missing: string[] = [], runIds: number[] = [];
-	let passed = Math.max(-1, ...rows.filter(r => r.ok).map(r => r.seq));
 	for (const command of commands) {
 		const latest = runs.filter(run => run.command.includes(command)).at(-1);
 		// A containing shell command can quote the check or swallow its failure; only hand off identifiable invocations.
@@ -119,9 +118,8 @@ export function judge(commands: readonly string[], runs: readonly Run[], rows: r
 		const noted = rows.filter(e => e.command.includes(command)).at(-1);
 		const run = noted && (!latest || noted.seq > latest.seq) ? noted : latest;
 		if (!run || run.seq < after || !run.ok) missing.push(command);
-		passed = Math.max(passed, ...runs.filter(r => r.ok && r.command.includes(command)).map(r => r.seq));
 	}
-	return { missing, runIds, passed };
+	return { missing, runIds };
 }
 
 /** What the guard reads of one scope: a todo, or the session's changes outside any todo. */

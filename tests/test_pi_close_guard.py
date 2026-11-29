@@ -543,6 +543,63 @@ class TestCloseGuard(unittest.TestCase):
         self.assertIn("Also: #2.", line)
         self.assertIsNone(self.deliver([*branch, *bash("b2", "git status")])[1], "the deferred scope was named, so it stays quiet")
 
+    def test_review_repros_s1_to_s6(self):
+        """The reviewer's repro cases (scripts s1 to s6) as fixed tests, with the line each gets now."""
+        n = iter(range(1000))
+
+        def act(name: str, **args) -> list[dict]:
+            k = f"x{next(n)}"
+            return [call(name, k, **args), result(name, k)]
+        upd = lambda task, *rows: act("todo", action="update", id=task, evidence=list(rows))
+        named = lambda *scopes: {"type": "custom_message", "id": f"n{next(n)}", "customType": "anchorloop-close-guard", "content": "x", "details": {"change": "x", "scopes": list(scopes)}}
+        herdr = {"herdr": {"name": "w1"}}
+        child = {"id": 5, "subject": "fix", "status": "in_progress", "anchor": "npm test", "metadata": herdr}
+        bound = {**child, "owner": "w1"}
+        mine = {"id": 1, "subject": "mine", "status": "pending", "anchor": "make check"}
+        own = {"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check", "evidence": [{"command": "scout read", "result": "pass", "ref": "child:scout"}]}
+        t1 = {"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check"}
+        stated = say("Anchor: `make check`")
+        first = [stated, todos({**t1, "status": "pending"}), *edit("a1", "src/a.py")]
+        spec = {"sb": {"spec": {"check": {"run": "make check"}}}}
+        owner, other = {"id": 1, "subject": "ship", "status": "completed", "metadata": spec}, {"id": 2, "subject": "o", "status": "in_progress", "metadata": {"waitsOn": "boss"}}
+        cases = {
+            "S1": ([*act("todo", action="create", subject="mine", anchor="make check"), todos(child, mine), *edit("e"), *upd(5, {"command": "npm test", "result": "pass", "ref": "child:w1"})], "`npm test` after the last change under #5"),
+            "S1 bound": ([todos(bound, mine), *edit("e"), *upd(5, {"command": "npm test", "result": "pass", "ref": "child:w1"})], "Anchor:"),
+            "S1 own row on the child's todo": ([todos(bound, mine), *edit("e"), *upd(5, {"command": "npm test", "result": "pass"})], "Anchor:"),
+            "S1 row on own pending todo": ([todos(bound, mine), *edit("e"), *upd(1, {"command": "ls", "result": "pass"})], None),
+            "S2": ([todos(own), *edit("e"), *upd(1, {"command": "scout read 2", "result": "pass", "ref": "child:scout"})], "`make check` after the last change under #1"),
+            "S3": ([todos(t1), *edit("e"), todos({**t1, "status": "deleted"})], "Anchor:"),
+            "S3c": ([stated, todos(t1), *edit("e"), todos()], "`make check` after the last change."),
+            "S4": ([stated, todos({**bound, "metadata": {**herdr, "waitsOn": "w1"}}), *edit("e")], None),
+            "S5": ([todos({**t1, "id": 5, "metadata": herdr}), *edit("e"), *upd(5, {"command": "child report read", "result": "pass", "ref": "child:w1"})], "`make check` after the last change under #5"),
+            "S6": ([todos({**t1, "anchor": "Rscript tests/run.R"}), *edit("e"), *upd(1, {"command": "ls", "result": "pass"})], "`Rscript tests/run.R`"),
+            "S7": ([todos({**t1, "anchor": "cd svc; npm test"}), *edit("e"), *upd(1, {"command": "npm run lint", "result": "pass"})], "`cd svc; npm test`"),
+            "S9": ([stated, todos({**bound, "anchor": "make check"}), *edit("e"), *upd(5, {"command": "make check", "result": "pass", "ref": "child:w1"})], "`make check` after the last change."),
+            "deferred": ([*act("todo", action="create", subject="ship", metadata=spec), todos(owner, other), *edit("e"), todos(owner, {**other, "metadata": {}})], "under #2"),
+            "F1": ([*first, named("session"), todos(t1), *edit("b1", "src/b.py"), todos({**t1, "status": "deleted"})], "`make check` after the last change."),
+            "REV named under #1 then deleted": ([*first, named("session"), todos(t1), *edit("b1", "src/b.py"), named("#1"), todos({**t1, "status": "deleted"})], None),
+            "G1": ([stated, todos(t1), *edit("b1", "src/b.py"), named("#1"), todos({**t1, "status": "pending"}), *edit("c1", "src/c.py"), todos({**t1, "status": "deleted"})], "`make check` after the last change."),
+            "G2": ([stated, todos(t1), *edit("b1", "src/b.py"), named("#1"), todos({**t1, "status": "completed"}), named("#1"), *edit("c1", "src/c.py"), todos()], "`make check` after the last change."),
+            "G2 control": ([stated, todos(t1), *edit("b1", "src/b.py"), named("#1"), todos({**t1, "status": "completed"}), named("#1"), *edit("c1", "src/c.py")], "`make check` after the last change."),
+        }
+        for name, (branch, expected) in cases.items():
+            with self.subTest(case=name):
+                line = self.line(self.settle(branch, ledger=False)["result"])
+                if expected is None:
+                    self.assertIsNone(line)
+                else:
+                    self.assertIn(expected, line or "")
+
+    def test_property_no_parent_change_3_6_0_names_goes_unnamed(self):
+        """3,000 seeded sessions against the 3.6.0 guard; tests/close_guard_property.mjs states the invariant."""
+        proc = subprocess.run([shutil.which("node"), str(REPO / "tests" / "close_guard_property.mjs"), str(EXTENSION), str(REPO / "tests" / "fixtures" / "close-guard-3.6.0.ts"),
+                               str(REPO), "3000", "1"], capture_output=True, text=True, cwd=REPO, env={**os.environ, "PATH": FAKE_BIN})
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        summary = json.loads(proc.stdout.strip().splitlines()[-1])
+        self.assertEqual(summary["sequences"], 3000)
+        self.assertGreater(summary["oldLines"], 1000, "the sessions exercise 3.6.0's notices")
+        self.assertEqual(summary["failures"], 0, summary["examples"])
+
     def test_earlier_proposed_entries_are_kept(self):
         prior = {"type": "custom", "customType": "other", "data": {}}
         out = self.settle([say("Anchor: `pytest -q`"), *edit("e1")], entries=[prior])["result"]

@@ -23,48 +23,58 @@ type Entry = { type?: string; id?: string; customType?: string; details?: { chan
 const partsOf = (message: Message): Part[] => (Array.isArray(message.content) ? (message.content as Part[]) : []);
 const textOf = (message: Message) => typeof message.content === "string" ? message.content : partsOf(message).map(p => p.type === "text" ? p.text ?? "" : "").join("\n");
 
+/** One change of this session: `named` once a notice covered it, and born named while a notice covers its scope's current stretch. */
+type Change = { seq: number; id: string; code: boolean; named: boolean };
+/** A scope's changes, and whether a notice covers its current stretch (until a passing run, or its todo's entry changes). */
+type Scope = { task?: number; changes: Change[]; covered: boolean };
+
 /** Reads the branch in order and judges each scope that holds a change of this session. */
 export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoRoot(cwd)): Verdict[] {
 	const snapshot = (e: Entry) => e.type === "custom" && e.customType === "todo/v1" && e.data?.v === 1 && Array.isArray(e.data.tasks);
-	const ledger = branch.some(snapshot);
+	const ledger = branch.some(snapshot), bins = toolPath(root), anchors = new Map<string, ReturnType<typeof todoAnchor>>();
+	const ownOf = (t: LedgerTask) => { const k = JSON.stringify([t.anchor, t.metadata?.anchor, t.metadata?.sb?.spec?.check?.run]); if (!anchors.has(k)) anchors.set(k, todoAnchor(t, bins)); return anchors.get(k); };
 	const calls = new Map<string, Part>(), monitors = new Map<string, string>();
-	const runs: Run[] = [], rows: Run[] = [];
-	const scopes = new Map<string, { task?: number; changes: { seq: number; id: string; code: boolean }[]; notice: number }>();
-	const touched = new Map<number, number>(), closed = new Map<number, number>(), reminded = new Set<string>();
-	let tasks: LedgerTask[] = [], anchor: string[] | undefined, briefed = false, legacy = -1, lastClose = -1;
-	/** A deleted or cleared todo is no longer named, but its changes stay judged, as the session's. */
+	const runs: Run[] = [], rows: Run[] = [], scopes = new Map<string, Scope>(), reminded = new Set<string>();
+	let tasks: LedgerTask[] = [], anchor: string[] | undefined, briefed = false, lastClose = -1;
+	const taskOf = (s: Scope) => s.task === undefined ? undefined : tasks.find(t => t?.id === s.task);
+	const cover = (s: Scope, covered: boolean) => { for (const c of s.changes) c.named = covered; s.covered = covered; };
+	/** A deleted or cleared todo is no longer named; its changes, each with its own named state, become the session's. */
 	const fold = (key: string) => {
-		const s = scopes.get(key)!, session = scopes.get("session");
+		const s = scopes.get(key)!, session = scopes.get("session") ?? { changes: [], covered: false };
 		scopes.delete(key);
-		if (!session) scopes.set("session", { ...s, task: undefined, notice: s.changes.some(c => c.seq > s.notice) ? -1 : s.notice });
-		else {
-			session.changes = [...session.changes, ...s.changes].sort((a, b) => a.seq - b.seq);
-			// A change the todo was never named for makes the session due again; else the later of the two notices holds.
-			session.notice = s.changes.some(c => c.seq > s.notice) ? -1 : Math.max(session.notice, s.notice);
+		session.changes = [...session.changes, ...s.changes].sort((a, b) => a.seq - b.seq);
+		scopes.set("session", session);
+	};
+	/** Rows a scope counts: a todo those recorded on it, the session every row; none a child reported, or recorded on a child's todo. */
+	const counts = (s: Scope, r: Run) => !r.child && (s.task !== undefined ? r.task === s.task : !tasks.some(t => t?.id === r.task && childOwned(t)));
+	/** A passing run or row of a scope's check ends the stretch its notice covered; without the ledger, as in 3.6.0, one notice holds. */
+	const passed = (run: Run, row: boolean) => {
+		if (ledger && run.ok) for (const s of scopes.values()) {
+			const task = taskOf(s), own = task && ownOf(task);
+			if (row ? counts(s, run) : own?.prose ? run.command.includes(own.text) : (own ? own.commands : anchor ?? []).some(c => run.command.includes(c))) s.covered = false;
 		}
 	};
 	branch.forEach((entry, seq) => {
 		const d = entry.details;
 		if (entry.customType === NOTICE_TYPE && d?.evidenceKey) reminded.add(d.evidenceKey);
 		if (entry.type === "custom_message" && entry.customType === NOTICE_TYPE && typeof d?.change === "string") {
-			if (!Array.isArray(d.scopes)) legacy = seq; // a notice from before scopes quiets every scope it saw
-			else for (const key of d.scopes) { const s = scopes.get(String(key)); if (s) s.notice = seq; }
+			// A notice from before scopes covered every scope it saw.
+			for (const [key, s] of scopes) if (!Array.isArray(d.scopes) || d.scopes.includes(key)) cover(s, true);
 		}
 		if (entry.type === "custom_message" && entry.customType === "pi-loop-monitor") for (const out of [d?.monitorOutcome, ...(d?.notifications ?? []).map(n => n?.monitorOutcome)]) {
 			const command = monitors.get(String(out?.monitorId));
-			if (command && typeof out?.exitCode === "number") runs.push({ seq, command, ok: out.exitCode === 0 });
+			if (command && typeof out?.exitCode === "number") { runs.push({ seq, command, ok: out.exitCode === 0 }); passed(runs.at(-1)!, false); }
 		}
 		if (snapshot(entry)) {
 			const before = new Map(tasks.map(t => [t?.id, t]));
 			tasks = entry.data!.tasks!;
 			for (const t of tasks) {
-				const p = before.get(t?.id);
+				const p = before.get(t?.id), s = scopes.get(`#${t?.id}`);
 				if (t?.status === "completed" && p && p.status !== "completed") lastClose = seq;
-				if (!t || !scopes.has(`#${t.id}`) || JSON.stringify(p) === JSON.stringify(t)) continue; // only todos holding a change are followed
+				if (!t || !s || JSON.stringify(p) === JSON.stringify(t)) continue; // only todos holding a change are followed
 				if (p?.uid !== t.uid) fold(`#${t.id}`); // an id reused after a clear is another todo
-				touched.set(t.id, seq);
-				if (t.status !== "completed") closed.delete(t.id);
-				else if (p?.status !== "completed") closed.set(t.id, seq);
+				// A change to the todo's entry, its closing included, names its changes again; a prose anchor, or a closed todo, keeps quiet.
+				else if (t.status !== "deleted" && !(t.status === "completed" && p?.status === "completed") && !ownOf(t)?.prose) cover(s, false);
 			}
 			for (const [key, s] of scopes) if (s.task !== undefined && !tasks.some(t => t?.id === s.task && t.status !== "deleted")) fold(key);
 		}
@@ -96,36 +106,31 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 			if ((part.name === "write" || part.name === "edit") && ok && !isReport(path, cwd, root)) {
 				for (const task of changeScopes(tasks)) {
 					const key = task === undefined ? "session" : `#${task}`;
-					const s = scopes.get(key) ?? { task, changes: [], notice: -1 };
-					s.changes.push({ seq, id: entry.id ?? `#${seq}`, code: !isProse(path) });
+					const s = scopes.get(key) ?? { task, changes: [], covered: false };
+					s.changes.push({ seq, id: entry.id ?? `#${seq}`, code: !isProse(path), named: s.covered });
 					scopes.set(key, s);
 				}
 			} else if (part.name === "bash" && typeof args?.command === "string") {
 				runs.push({ seq, command: squeeze(args.command), ok });
+				passed(runs.at(-1)!, false);
 			} else if (part.name === "MonitorCreate" && typeof args?.command === "string" && ok) {
 				const id = /Monitor #(\w+) started/.exec(textOf(message))?.[1];
 				if (id) monitors.set(id, squeeze(args.command));
-			} else if (part.name === "todo" && ok && args) rows.push(...evidenceRows(args, seq));
+			} else if (part.name === "todo" && ok && args) for (const row of evidenceRows(args, seq)) rows.push(row), passed(row, true);
 		}
 	});
-	const doing = tasks.filter(t => t?.status === "in_progress"), bins = toolPath(root);
+	const doing = tasks.filter(t => t?.status === "in_progress");
 	return [...scopes].map(([key, s]) => {
-		const task = s.task === undefined ? undefined : tasks.find(t => t?.id === s.task);
+		const task = taskOf(s);
 		const last = s.changes.findLast(c => c.code) ?? s.changes.at(-1)!;
-		const own = task && todoAnchor(task, bins), prose = !!own?.prose, commands = own ? own.commands : anchor;
-		// A todo counts the evidence recorded on it, the session every row; no row a child reported, or one on a child's todo, covers a parent's change.
-		const mine = rows.filter(r => !r.child && (task ? r.task === task.id : !tasks.some(t => t?.id === r.task && childOwned(t))));
-		const { missing, runIds, passed } = judge(commands ?? [], runs, mine, last.seq);
+		const own = task && ownOf(task), prose = !!own?.prose, commands = own ? own.commands : anchor;
+		const mine = rows.filter(r => counts(s, r));
+		const { missing, runIds } = judge(commands ?? [], runs, mine, last.seq);
 		const evidence = mine.at(-1), evidenced = !!evidence && evidence.seq > last.seq && evidence.ok;
 		const ran = prose && runs.filter(r => r.command.includes(own.text)).at(-1); // a passing run holding the whole prose anchor meets it
 		const red = prose || commands === undefined ? !evidenced && !(ran && ran.ok && ran.seq > last.seq) : missing.length > 0;
-		// The first change of the stretch no pass covers; without the ledger, as in 3.6.0, one line holds for the rest of the session.
-		const start = ledger ? (s.changes.find(c => c.seq > passed) ?? s.changes[0]).seq : -1;
-		const notice = Math.max(s.notice, legacy);
-		const quiet = !task ? notice > start || lastClose < last.seq && doing.length > 0 && doing.every(waits)
-			: prose ? notice > start || waits(task)
-			: task.status === "completed" ? notice > (closed.get(task.id) ?? -1)
-			: notice > Math.max(start, touched.get(task.id) ?? -1) || waits(task);
+		// Due while it holds a change no notice covered, unless its work waits; the session's waits when every todo in progress does.
+		const quiet = s.changes.every(c => c.named) || (task ? waits(task) : lastClose < last.seq && doing.length > 0 && doing.every(waits));
 		const handoffKey = JSON.stringify([task?.id, last.id, runIds]);
 		const handoff = own?.ledger && !prose && commands?.length && !red && runIds.length === commands.length
 			&& Math.min(...runIds) > (mine.at(-1)?.seq ?? -1) && !reminded.has(handoffKey) ? handoffKey : undefined;
