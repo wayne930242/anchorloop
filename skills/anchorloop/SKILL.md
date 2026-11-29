@@ -24,7 +24,7 @@ Before answering a blocking finding, reproduce it: rerun its command or open its
 
 ## Delegation
 
-Where two or more loops join, run the join's own check on the joined tree. Checkpoint before an irreversible or outward step: merge, deploy, publish, or handoff to another owner. Within these and the Review requirements, the host or user chooses checkpoint placement and who runs each. Use a loop anchor at each checkpoint: it can fail before the change, runs red first if new, and covers the diff since the last green. Reuse contributors' green runs tied to the tree being accepted; until then, a child's report is a proxy.
+Where two or more loops join, run the join's own check on the joined tree. Checkpoint before an irreversible or outward step: merge, deploy, publish, or handoff to another owner. Within these and the Review requirements, the host or user chooses checkpoint placement and who runs each. Give each checkpoint an anchor that can fail before the change, runs red first if new, and covers the diff since the last green. Reuse contributors' green runs on the tree being accepted: a child's report counts only once its green run is tied to the accepted tree.
 
 Make a small fix you hold full context for yourself and delegate units of work; bulk reads go to a subagent, which returns findings. Include the unit's `Anchor:` line in its [agent-terse](../agent-terse/SKILL.md) brief. Review the worker's diff, not its report, and account for every spawn as done, replaced, or dropped. Give follow-up work to a fresh subagent with the original brief and every later directive; resume one only for state it alone holds. Before `git worktree remove`, show its uncommitted and unmerged work and check for processes with that cwd.
 
