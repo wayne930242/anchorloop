@@ -1,14 +1,16 @@
 /**
- * The close guard's pure rules (pi/close-guard.ts): how an anchor's text becomes commands, which todo a change belongs to, which
- * paths are reports rather than changes, when a todo waits, and how a scope's checks stand against its last change.
+ * The close guard's rules (pi/close-guard.ts): how an anchor's text becomes commands, which todo a change belongs to, which paths
+ * are reports rather than changes, when a todo waits, how a scope's checks stand against its last change, and the notice's words.
+ * `repoRoot` and
+ * `readsAsProse` read the filesystem, `isReport` the home directory, `waits` the clock; the rest are pure.
  */
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
-export interface LedgerTask { id: number; uid?: string; subject: string; status: string; anchor?: string; evidence?: { ref?: unknown }[]; metadata?: { anchor?: string; waitsOn?: unknown; until?: unknown; herdr?: unknown; sb?: { spec?: { check?: { run?: unknown } } } } }
-/** A run of a command, or an evidence row (with the todo it was recorded on), at its position on the branch. */
-export interface Run { seq: number; command: string; ok: boolean; task?: number }
+export interface LedgerTask { id: number; uid?: string; subject: string; status: string; owner?: string; anchor?: string; evidence?: { ref?: unknown }[]; metadata?: { anchor?: string; waitsOn?: unknown; until?: unknown; herdr?: unknown; sb?: { spec?: { check?: { run?: unknown } } } } }
+/** A run of a command, or an evidence row (with the todo it was recorded on, and whether a child reported it), at its position on the branch. */
+export interface Run { seq: number; command: string; ok: boolean; task?: number; child?: boolean }
 
 /** Runs of spaces and tabs collapsed, so `pytest  -q` matches `pytest -q`. */
 export const squeeze = (text: string) => text.replace(/[ \t]+/g, " ").trim();
@@ -24,9 +26,22 @@ const LABELLED = /^[ \t>*_#-]*(reality anchor|anchor|checks?|gates?|verify|verif
 /** The anchor in one text: its last labelled check line (bold, list, quote, heading markers allowed); only `Anchor:` may name no command. */
 export const anchorLine = (text: string) => [...text.matchAll(LABELLED)].filter(m => /anchor/i.test(m[1]) || m[2].includes("`")).at(-1)?.[2];
 
-/** A todo anchor without backticks reads as prose: a capital first letter (not an `ENV=` assignment), a line break, CJK text, or `, ` or `; `. */
-const PROSY = /^(?![A-Z][A-Z0-9_]*=)[A-Z]|\n|[,;](?:\s|$)|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}，；。]/u;
-export const readsAsProse = (text: string) => !text.includes("`") && PROSY.test(text.trim());
+const BUILTINS = new Set(["cd", "test", "[", ".", "source", "export", "set", "env", "exec", "eval", "time", "command", "echo", "printf", "true", "false", "pushd"]);
+/** Whether a word runs as a command: a shell builtin, or an executable file in a directory of `path`. */
+function runnable(word: string, path: string): boolean {
+	if (BUILTINS.has(word)) return true;
+	return path.split(":").some(dir => { try { const st = statSync(join(dir, word)); return !!dir && st.isFile() && (st.mode & 0o111) !== 0; } catch { return false; } });
+}
+/**
+ * A todo anchor without backticks reads as prose unless its first word runs: a path (`./x`, `~/x`, `dir/x`), an `ENV=` assignment,
+ * a PowerShell `Verb-Noun` cmdlet, a shell builtin, or an executable on `path` (PATH, and the guard adds the repository's
+ * `.venv/bin` and `node_modules/.bin`). A doubtful anchor counts as a command, which no stray evidence row can meet.
+ */
+export function readsAsProse(text: string, path = process.env.PATH ?? ""): boolean {
+	if (text.includes("`")) return false;
+	const word = text.trim().split(/\s+/)[0].replace(/[;&|]+$/, "");
+	return !(/[/~]/.test(word) || word.startsWith(".") || /^[A-Za-z_]\w*=/.test(word) || /^[A-Z][a-z]+-[A-Z]\w+$/.test(word) || runnable(word, path));
+}
 
 /** The anchor a `todo` call names: the call, then each `tasks[]` item, each taking `anchor`, `metadata.anchor`, else a check spec's `run`. */
 export function callAnchor(args: Record<string, unknown>): string | undefined {
@@ -43,21 +58,21 @@ export function evidenceRows(args: Record<string, unknown>, seq: number): Run[] 
 	return [args, ...(Array.isArray(args.tasks) ? args.tasks : [])].flatMap((item: any) => {
 		const task = [item?.id, args.id].find(Number.isSafeInteger) as number | undefined;
 		return (Array.isArray(item?.evidence) ? item.evidence : []).filter((e: any) => e?.result === "pass" || e?.result === "fail")
-			.map((e: any) => ({ seq, command: squeeze(String(e.command ?? "")), ok: e.result === "pass", task }));
+			.map((e: any) => ({ seq, command: squeeze(String(e.command ?? "")), ok: e.result === "pass", task, child: typeof e.ref === "string" && e.ref.startsWith("child:") }));
 	});
 }
 
 /** A todo's own anchor, as commands, or as prose that only evidence meets; `ledger` when it is the ledger's anchor, not a check spec. */
-export function todoAnchor(t: LedgerTask): { commands: string[]; prose: boolean; ledger: boolean } | undefined {
+export function todoAnchor(t: LedgerTask, path?: string): { text: string; commands: string[]; prose: boolean; ledger: boolean } | undefined {
 	const text = [t.anchor, t.metadata?.anchor].find(filled), run = t.metadata?.sb?.spec?.check?.run;
 	const own = text ?? (filled(run) ? run : undefined);
 	if (own === undefined) return undefined;
-	const prose = readsAsProse(own);
-	return { commands: prose ? [] : commandsOf(own, true), prose, ledger: !!text };
+	const prose = readsAsProse(own, path);
+	return { text: squeeze(own), commands: prose ? [] : commandsOf(own, true), prose, ledger: !!text };
 }
 
-/** A todo whose work runs in a child: the ledger bound a child's run to it, or it holds evidence a child reported. */
-export const childOwned = (t: LedgerTask) => !!t.metadata?.herdr || !!t.evidence?.some(e => typeof e?.ref === "string" && e.ref.startsWith("child:"));
+/** A todo whose work runs in a child: the ledger bound a child's run to it (`metadata.herdr`) and its owner is still that child. */
+export const childOwned = (t: LedgerTask) => { const name = (t.metadata?.herdr as { name?: unknown } | undefined)?.name; return filled(name) && t.owner === name; };
 
 /** The todos a change made now belongs to: those in progress and not a child's, only the anchored ones when some are; `[undefined]` is the session. */
 export function changeScopes(tasks: readonly LedgerTask[]): (number | undefined)[] {
@@ -72,15 +87,17 @@ const ahead = (s: unknown) => typeof s === "string" && ISO.test(s) && new Date(D
 export const waits = ({ status, metadata: m } = {} as LedgerTask) => (status === "pending" || status === "in_progress") && (typeof m?.waitsOn === "string" && !!m.waitsOn.trim() || ahead(m?.until));
 
 export const isProse = (path: string) => /\.(?:md|markdown|txt|rst)$/i.test(path);
+/** PATH with the repository's own tool directories, where `uv run` and `npx` find their commands. */
+export const toolPath = (root: string) => [process.env.PATH ?? "", join(root, ".venv", "bin"), join(root, "node_modules", ".bin")].join(":");
 /** The session's repository: the nearest directory up from `cwd` holding `.git`, else `cwd`. */
 export function repoRoot(cwd: string): string {
 	for (let dir = resolve(cwd); ; dir = dirname(dir)) if (existsSync(join(dir, ".git"))) return dir; else if (dirname(dir) === dir) return resolve(cwd);
 }
-/** A report or plan: a prose file outside the repository, under `/tmp`, or under a `scratch/`, `tmp/` or `*reviews/` directory of it. */
+/** A report or plan: a prose file outside the repository, or under a `scratch/`, `tmp/` or `*reviews/` directory of it. */
 export function isReport(path: string, cwd: string, root: string): boolean {
 	if (!isProse(path)) return false;
 	const abs = resolve(cwd, path.replace(/^~(?=\/|$)/, homedir())), inside = relative(root, abs);
-	return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside) || /^\/(?:private\/)?tmp\//.test(abs) || /(?:^|\/)(?:scratch|tmp|[\w.-]*reviews)\//i.test(inside);
+	return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside) || /(?:^|\/)(?:scratch|tmp|[\w.-]*reviews)\//i.test(inside);
 }
 
 /**
@@ -101,4 +118,34 @@ export function judge(commands: readonly string[], runs: readonly Run[], rows: r
 		passed = Math.max(passed, ...runs.filter(r => r.ok && r.command.includes(command)).map(r => r.seq));
 	}
 	return { missing, runIds, passed };
+}
+
+/** What the guard reads of one scope: a todo, or the session's changes outside any todo. */
+export interface Verdict {
+	key: string; // `#<id>` for a todo, `session` for changes made with no todo in progress
+	task?: number;
+	change: string; // the id of the entry that recorded the scope's last change
+	seq: number;
+	anchor?: string[]; // `[]` for an anchor with no command, `undefined` when none was stated
+	prose?: boolean; // the todo's own anchor reads as prose, so only evidence meets it
+	missing: string[]; // anchor commands whose latest run is before the last change or failed
+	red: boolean;
+	quiet: boolean; // noticed since the scope last re-armed, or the scope's work waits
+	handoff?: string; // the evidence-handoff key, when every anchor command ran as written and passed
+}
+
+export const trim = (line: string) => line.length > 200 ? `${line.slice(0, 197)}...` : line;
+
+/** The one-line notice for the scopes still due, and the scopes it covers, or `undefined` when the run may close as it stands. */
+export function notice(verdicts: readonly Verdict[]): { line: string; scopes: string[]; names: string; change: string } | undefined {
+	const due = verdicts.filter(v => v.red && !v.quiet).sort((a, b) => b.seq - a.seq);
+	const [top, ...rest] = due;
+	if (!top) return undefined;
+	const named = top.missing.map(command => `\`${command}\``).join(", ");
+	let line = top.prose ? `anchorloop: the anchor of #${top.task} names no command; once it is met, record evidence for #${top.task} with todo update.`
+		: !top.anchor ? `anchorloop: files changed${top.task === undefined ? "" : ` under #${top.task}`}, but no \`Anchor: <check>\` line was stated; state the check and show it passing.`
+		: `anchorloop: no passing run of ${named.length > 120 ? `${named.slice(0, 117)}...` : named} after the last change${top.task === undefined ? "" : ` under #${top.task}`}.`;
+	const name = (v: Verdict) => v.task === undefined ? "changes outside a todo" : `#${v.task}`;
+	if (rest.length) line += ` Also: ${rest.map(name).join(", ")}.`;
+	return { line: trim(line), scopes: due.map(v => v.key), names: due.map(name).join(", "), change: top.change };
 }
