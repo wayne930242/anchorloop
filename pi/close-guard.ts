@@ -2,69 +2,24 @@
  * The close guard: when a run settles after a file change of this session with no passing run of its anchor since, it adds one
  * line to the session. The line is shown and reaches the model with the next prompt; it never starts a turn.
  *
- * Each change belongs to a scope: the todos in progress when it was made (the anchored ones when some are; a todo bound to a child
- * is the child's work), else the session. A todo's anchor is its own ledger anchor or sb check spec, else the session's: the last
- * labelled check line in the brief (first user message) or the agent's text, or, in a branch without ledger snapshots, a todo
- * call's anchor. Each backticked command must have its latest run (bash, a monitor by exit code, or a todo evidence row naming it)
- * after the scope's last change, and passed. A stated anchor with no command is not judged; a todo anchor that reads as prose asks
- * once for evidence. A change is a successful `write` or `edit` other than a report or plan; prose written after a code change does
- * not move it. A notice holds its scope quiet until a change after a later pass, or a change to that todo's entry; a completed
- * todo is named once at closing, a deleted one never; a waiting todo is not named. All is read from the session branch.
+ * Each change belongs to the todos in progress when it was made, else the session (support/close-guard-rules.ts). A todo is judged
+ * by its own anchor, else the session's: the last labelled check line in the brief or the agent's text, or, without ledger
+ * snapshots, a todo call's anchor. Each command needs its latest run or evidence row after the scope's last change, passing.
+ * A notice holds its scope quiet until a change after a later pass, or a change to that todo's entry; a completed todo is named
+ * once at closing, a deleted one never; a waiting todo is not named. All is read from the session branch.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { existsSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { anchorLine, callAnchor, changeScopes, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, repoRoot, type Run, squeeze, todoAnchor, waits } from "./support/close-guard-rules.ts";
 
 export const NOTICE_TYPE = "anchorloop-close-guard";
 
 type Part = { type?: string; text?: string; id?: string; name?: string; arguments?: Record<string, unknown> };
 type Message = { role?: string; content?: unknown; toolCallId?: string; isError?: boolean; structuredContent?: { exit_code?: unknown } };
-interface LedgerTask { id: number; uid?: string; subject: string; status: string; anchor?: string; evidence?: { ref?: unknown }[]; metadata?: { anchor?: string; waitsOn?: unknown; until?: unknown; herdr?: unknown; sb?: { spec?: { check?: { run?: unknown } } } } }
 type Outcome = { monitorId?: unknown; exitCode?: unknown };
 type Entry = { type?: string; id?: string; customType?: string; details?: { change?: unknown; scopes?: unknown; evidenceKey?: string; monitorOutcome?: Outcome; notifications?: { monitorOutcome?: Outcome }[] }; data?: { v?: number; tasks?: LedgerTask[] }; message?: Message };
 
-/** Runs of spaces and tabs collapsed, so `pytest  -q` matches `pytest -q`. */
-const squeeze = (text: string) => text.replace(/[ \t]+/g, " ").trim();
-
-/** The backticked commands of an anchor, or `bare` itself when it has none and is taken as one command. */
-function commandsOf(text: string, bare: boolean): string[] {
-	const ticked = [...text.matchAll(/`([^`\n]+)`/g)].map((m) => squeeze(m[1])).filter(Boolean);
-	return ticked.length || !bare ? ticked : [squeeze(text)].filter(Boolean);
-}
-
-const LABELLED = /^[ \t>*_#-]*(reality anchor|anchor|checks?|gates?|verify|verification|done when|驗證|檢查|驗收)[*_]*\s*[:：][*_]*\s*(.+)$/gim;
-/** The anchor in one text: its last labelled check line (bold, list, quote, heading markers allowed); only `Anchor:` may name no command. */
-const anchorLine = (text: string) => [...text.matchAll(LABELLED)].filter(m => /anchor/i.test(m[1]) || m[2].includes("`")).at(-1)?.[2];
-/** A todo anchor without backticks reads as prose: a capital first letter (not an `ENV=` assignment), a line break, CJK text, or `, ` or `; `. */
-const PROSY = /^(?![A-Z][A-Z0-9_]*=)[A-Z]|\n|[,;](?:\s|$)|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}，；。]/u;
-
 const partsOf = (message: Message): Part[] => (Array.isArray(message.content) ? (message.content as Part[]) : []);
 const textOf = (message: Message) => typeof message.content === "string" ? message.content : partsOf(message).map(p => p.type === "text" ? p.text ?? "" : "").join("\n");
-const PROSE = /\.(?:md|markdown|txt|rst)$/i;
-/** The session's repository: the nearest directory up from `cwd` holding `.git`, else `cwd`. */
-export function repoRoot(cwd: string): string {
-	for (let dir = resolve(cwd); ; dir = dirname(dir)) if (existsSync(join(dir, ".git"))) return dir; else if (dirname(dir) === dir) return resolve(cwd);
-}
-/** A report or plan: a prose file outside the repository, under `/tmp`, or under a `scratch/`, `tmp/` or `*reviews/` directory of it. */
-export function isReport(path: string, cwd: string, root: string): boolean {
-	if (!PROSE.test(path)) return false;
-	const abs = resolve(cwd, path.replace(/^~(?=\/|$)/, homedir())), inside = relative(root, abs);
-	return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside) || /^\/(?:private\/)?tmp\//.test(abs) || /(?:^|\/)(?:scratch|tmp|[\w.-]*reviews)\//i.test(inside);
-}
-const ISO = /^\d{4}-\d\d-\d\d(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?)?$/;
-/** An ISO date or date-time on a real calendar day still ahead: the rule of pi-todo-ledger and pi-straw-boss (src/todoledger.ts). */
-const ahead = (s: unknown) => typeof s === "string" && ISO.test(s) && new Date(Date.parse(s.slice(0, 10)) || 0).toISOString().startsWith(s.slice(0, 10)) && Date.parse(s) > Date.now();
-/** An open todo held up on something (pi-todo-ledger's wait mark): a named party, or an `until` still ahead. */
-const waits = ({ status, metadata: m } = {} as LedgerTask) => (status === "pending" || status === "in_progress") && (typeof m?.waitsOn === "string" && !!m.waitsOn.trim() || ahead(m?.until));
-/** A todo whose work runs in a child: the ledger bound a child's run to it, or it holds evidence a child reported. */
-const childs = (t: LedgerTask) => !!t.metadata?.herdr || !!t.evidence?.some(e => typeof e?.ref === "string" && e.ref.startsWith("child:"));
-const filled = (v: unknown): v is string => typeof v === "string" && !!v.trim();
-/** A todo's own anchor: its ledger anchor, else its sb check spec. */
-function ownAnchor(t: LedgerTask): { text: string; ledger: boolean } | undefined {
-	const text = [t.anchor, t.metadata?.anchor].find(filled), run = t.metadata?.sb?.spec?.check?.run;
-	return text ? { text, ledger: true } : filled(run) ? { text: run, ledger: false } : undefined;
-}
 
 export interface Verdict {
 	key: string; // `#<id>` for a todo, `session` for changes made with no todo in progress
@@ -84,8 +39,7 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 	const snapshot = (e: Entry) => e.type === "custom" && e.customType === "todo/v1" && e.data?.v === 1 && Array.isArray(e.data.tasks);
 	const ledger = branch.some(snapshot);
 	const calls = new Map<string, Part>(), monitors = new Map<string, string>();
-	const runs: { seq: number; command: string; ok: boolean }[] = [];
-	const rows: { seq: number; command: string; ok: boolean; task?: number }[] = [];
+	const runs: Run[] = [], rows: Run[] = [];
 	const scopes = new Map<string, { task?: number; changes: { seq: number; id: string; code: boolean }[]; notice: number }>();
 	const touched = new Map<number, number>(), closed = new Map<number, number>(), reminded = new Set<string>();
 	let tasks: LedgerTask[] = [], anchor: string[] | undefined, briefed = false, legacy = -1, lastClose = -1;
@@ -128,10 +82,8 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 				} else if (part.type === "toolCall" && part.id) {
 					calls.set(part.id, part);
 					// Without the ledger no todo holds an anchor, so a todo call's anchor is the session's.
-					if (part.name === "todo" && part.arguments && !ledger) for (const item of [part.arguments, ...(Array.isArray(part.arguments.tasks) ? part.arguments.tasks : [])]) {
-						const value = [item?.anchor, item?.metadata?.anchor].find(filled) ?? item?.metadata?.sb?.spec?.check?.run;
-						if (filled(value)) anchor = commandsOf(value, true);
-					}
+					const value = part.name === "todo" && part.arguments && !ledger ? callAnchor(part.arguments) : undefined;
+					if (value) anchor = commandsOf(value, true);
 				}
 			}
 		} else if (message.role === "toolResult" && message.toolCallId) {
@@ -142,11 +94,10 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 			const args = part.arguments;
 			const path = String(args?.path ?? "");
 			if ((part.name === "write" || part.name === "edit") && ok && !isReport(path, cwd, root)) {
-				const doing = tasks.filter(t => t?.status === "in_progress" && !childs(t)), anchored = doing.filter(ownAnchor);
-				for (const t of [...(anchored.length ? anchored : doing), ...(doing.length ? [] : [undefined])]) {
-					const key = t ? `#${t.id}` : "session";
-					const s = scopes.get(key) ?? { task: t?.id, changes: [], notice: -1 };
-					s.changes.push({ seq, id: entry.id ?? `#${seq}`, code: !PROSE.test(path) });
+				for (const task of changeScopes(tasks)) {
+					const key = task === undefined ? "session" : `#${task}`;
+					const s = scopes.get(key) ?? { task, changes: [], notice: -1 };
+					s.changes.push({ seq, id: entry.id ?? `#${seq}`, code: !isProse(path) });
 					scopes.set(key, s);
 				}
 			} else if (part.name === "bash" && typeof args?.command === "string") {
@@ -154,36 +105,17 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 			} else if (part.name === "MonitorCreate" && typeof args?.command === "string" && ok) {
 				const id = /Monitor #(\w+) started/.exec(textOf(message))?.[1];
 				if (id) monitors.set(id, squeeze(args.command));
-			} else if (part.name === "todo" && ok) for (const item of [args, ...(Array.isArray(args?.tasks) ? args.tasks : [])]) {
-				const task = [item?.id, args?.id].find(Number.isSafeInteger) as number | undefined;
-				for (const e of Array.isArray(item?.evidence) ? item.evidence : []) if (e?.result === "pass" || e?.result === "fail") {
-					rows.push({ seq, command: squeeze(String(e.command ?? "")), ok: e.result === "pass", task });
-				}
-			}
+			} else if (part.name === "todo" && ok && args) rows.push(...evidenceRows(args, seq));
 		}
 	});
 	const doing = tasks.filter(t => t?.status === "in_progress");
 	return [...scopes].map(([key, s]) => {
 		const task = s.task === undefined ? undefined : tasks.find(t => t?.id === s.task);
 		const last = s.changes.findLast(c => c.code) ?? s.changes.at(-1)!;
-		const own = task && ownAnchor(task);
-		const prose = !!own && !own.text.includes("`") && PROSY.test(own.text.trim());
-		const commands = own ? (prose ? [] : commandsOf(own.text, true)) : anchor;
+		const own = task && todoAnchor(task), prose = !!own?.prose, commands = own ? own.commands : anchor;
 		const mine = rows.filter(r => !task || r.task === task.id); // a todo counts the evidence recorded on it; the session counts all
-		const missing: string[] = [], runIds: number[] = [];
-		let passed = -1; // the last passing run or evidence row the scope counts
-		for (const command of commands ?? []) {
-			const latest = runs.filter(run => run.command.includes(command)).at(-1);
-			// A containing shell command can quote the check or swallow its failure; only hand off identifiable invocations.
-			const invocation = latest?.command.replace(/^cd [\w./-]+ && /, "");
-			if (latest && [latest.command, invocation, invocation?.replace(/^uv run /, "")].includes(command)) runIds.push(latest.seq);
-			const noted = mine.filter(e => e.command.includes(command)).at(-1); // a later run or evidence row replaces an earlier one
-			const run = noted && (!latest || noted.seq > latest.seq) ? noted : latest;
-			if (!run || run.seq < last.seq || !run.ok) missing.push(command);
-			passed = Math.max(passed, ...runs.filter(r => r.ok && r.command.includes(command)).map(r => r.seq));
-		}
+		const { missing, runIds, passed } = judge(commands ?? [], runs, mine, last.seq);
 		const evidence = mine.at(-1), evidenced = !!evidence && evidence.seq > last.seq && evidence.ok;
-		passed = Math.max(passed, ...mine.filter(r => r.ok).map(r => r.seq));
 		const red = prose || commands === undefined ? !evidenced : missing.length > 0;
 		// The first change of the stretch no pass covers; without the ledger, as in 3.6.0, one line holds for the rest of the session.
 		const start = ledger ? (s.changes.find(c => c.seq > passed) ?? s.changes[0]).seq : -1;
