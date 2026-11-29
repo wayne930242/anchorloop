@@ -18,7 +18,7 @@
 
 session 的 anchor 是 brief（也就是第一則使用者訊息）或 agent 文字裡最後一行標示檢查的行（`Anchor:`、`Reality anchor:`、`Gate:`、`Gates:`、`Check:`、`Checks:`、`Verify:`、`Verification:`、`Done when:`、`檢查：`、`驗證：`、`驗收：`；粗體、清單與標題標記也算；`Anchor:` 以外的標示，要那一行含反引號指令才算）。branch 上沒有 pi-todo-ledger 的 `todo/v1` 快照時，`todo` 呼叫最後指定的 anchor 若較晚出現，就取而代之：守門先讀呼叫本身，再依序讀每個 `tasks[]` 項目；每次從 `anchor`、`metadata.anchor` 依序取第一個非空白字串，都沒有時改取 straw-boss 檢查規格的 `metadata.sb.spec.check.run`。
 有帳本時，todo 自己的 anchor 依序是它的 `anchor`、`metadata.anchor`、檢查規格的 `run`，從最新的快照讀出；沒有自己 anchor 的 todo，以 session 的 anchor 判斷。
-anchor 裡每個反引號包住的指令都是一項檢查；沒有反引號的 todo anchor，第一個字能執行時整個視為一條指令：路徑（`./x`、`~/x`、`dir/x`）、`ENV=` 環境變數設定、PowerShell 的 `Verb-Noun` cmdlet、`cd` 這類 shell 內建指令，或 `PATH`、repository 的 `.venv/bin`、`node_modules/.bin` 裡的執行檔；否則視為文句。
+anchor 裡每個反引號包住的指令都是一項檢查；沒有反引號的 todo anchor 整個視為一條指令，只有在第一個字不能執行、而且帶有文句特徵時才視為文句：開頭是大寫字首的字、後面接一般小寫單字，或含 CJK 文字，或引號外有 `, `。能執行的字指路徑（`./x`、`~/x`、`dir/x`）、`ENV=` 環境變數設定、PowerShell 的 `Verb-Noun` cmdlet、`cd` 這類 shell 內建指令，或 `PATH`、repository 的 `.venv/bin`、`node_modules/.bin` 裡的執行檔。
 宣告的 anchor 若沒有指令，例如 reviewer 的判定或某個人的驗收，不在判斷範圍內；讀起來是文句的 todo anchor，要靠記在該 todo 上的通過 evidence，或指令包含整段文字的通過執行來達成。
 
 變更是成功的 `write` 或 `edit`，報告與計畫除外：位在 session 的 repository 之外（從工作目錄往上最近一個含 `.git` 的目錄，沒有則是工作目錄本身），例如 `/tmp` 裡的，或 repository 裡 `scratch/`、`tmp/`、`*reviews/` 目錄之下的文字檔（`.md`、`.markdown`、`.txt`、`.rst`）。其他文字檔，例如根目錄的 `README.md` 或 `AGENTS.md`，都算變更，但程式變更之後寫的文字檔不會移動最後一次變更，所以檢查之後才寫的 changelog 不會讓檢查失效。

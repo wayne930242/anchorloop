@@ -73,11 +73,11 @@ def bash(call_id: str, command: str, ok: bool = True) -> list[dict]:
 
 @unittest.skipUnless(shutil.which("node"), "node is required to load the pi extension")
 class TestCloseGuard(unittest.TestCase):
-    def settle(self, branch: list[dict], entries: list[dict] | None = None, ledger: bool = True, todo: bool = True) -> dict:
+    def settle(self, branch: list[dict], entries: list[dict] | None = None, ledger: bool = True, todo: bool = True, path: str = FAKE_BIN) -> dict:
         """Runs the settle handler in this repository; `ledger` offers a todo tool with evidence, `todo` any todo tool at all."""
         tools = [{"name": "todo", "parameters": {"properties": {"evidence": {}} if ledger else {}}}] if todo else []
         proc = subprocess.run([shutil.which("node"), "--input-type=module", "-e", HARNESS, EXTENSION.as_uri(), json.dumps(branch), json.dumps(entries or []), json.dumps(tools)],
-                              capture_output=True, text=True, cwd=REPO, env={**os.environ, "PATH": FAKE_BIN})
+                              capture_output=True, text=True, cwd=REPO, env={**os.environ, "PATH": path})
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return json.loads(proc.stdout.strip().splitlines()[-1])
 
@@ -515,6 +515,24 @@ class TestCloseGuard(unittest.TestCase):
         prose = {**task, "anchor": "Design page is open for the boss"}
         self.assertIsNone(self.settle([todos(prose), *edit("e1"), *bash("b1", "Design page is open for the boss")], ledger=False)["result"],
                           "a passing run holding the whole prose anchor meets it")
+
+    def test_a_command_anchor_without_its_tool_installed_is_still_a_command(self):
+        task = {"id": 1, "subject": "p", "status": "in_progress", "anchor": "pytest -q tests/x.py"}
+        stray = [call("todo", "r", action="update", id=1, evidence=[{"command": "ls", "result": "pass"}]), result("todo", "r")]
+        with tempfile.TemporaryDirectory() as empty:
+            for branch in ([todos(task), *edit("e1")], [todos(task), *edit("e1"), *stray]):
+                with self.subTest(rows=len(branch)):
+                    self.assertIn("`pytest -q tests/x.py` after the last change under #1", self.line(self.settle(branch, path=empty)["result"]))
+
+    def test_a_folded_todo_change_reopens_an_already_noticed_session(self):
+        task = {"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check"}
+        branch, line = self.deliver([say("Anchor: `make check`"), todos({**task, "status": "pending"}), *edit("e1", "src/a.py")])
+        self.assertIn("`make check` after the last change.", line)
+        branch = [*branch, todos(task), *edit("e2", "src/b.py")]
+        self.assertIn("`make check` after the last change.", self.notice([*branch, todos({**task, "status": "deleted"})]), "F1: the deleted #1's unnoticed change is judged")
+        noticed, line = self.deliver(branch)
+        self.assertIn("under #1", line)
+        self.assertIsNone(self.notice([*noticed, todos({**task, "status": "deleted"})]), "a change already named under #1 stays quiet after the fold")
 
     def test_a_handoff_line_names_the_other_due_scopes(self):
         a = {"id": 1, "subject": "a", "status": "in_progress", "anchor": "make check"}

@@ -32,15 +32,19 @@ function runnable(word: string, path: string): boolean {
 	if (BUILTINS.has(word)) return true;
 	return path.split(":").some(dir => { try { const st = statSync(join(dir, word)); return !!dir && st.isFile() && (st.mode & 0o111) !== 0; } catch { return false; } });
 }
+/** Signs of prose, outside quotes: a capitalized first word before a plain lowercase word, CJK text, or a `, ` separator. */
+const PROSY = /^[A-Z][\w-]*\s+[a-z]+(?=\s|$|[,;:]|\.(?:\s|$))|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]|,\s/u;
 /**
- * A todo anchor without backticks reads as prose unless its first word runs: a path (`./x`, `~/x`, `dir/x`), an `ENV=` assignment,
- * a PowerShell `Verb-Noun` cmdlet, a shell builtin, or an executable on `path` (PATH, and the guard adds the repository's
- * `.venv/bin` and `node_modules/.bin`). A doubtful anchor counts as a command, which no stray evidence row can meet.
+ * A todo anchor without backticks reads as prose only when its first word does not run and the text shows a sign of prose. A word
+ * runs when it is a path (`./x`, `~/x`, `dir/x`), an `ENV=` assignment, a PowerShell `Verb-Noun` cmdlet, a shell builtin, or an
+ * executable on `path` (PATH, and the guard adds the repository's `.venv/bin` and `node_modules/.bin`). Anything else, such as
+ * `pytest -q tests/x.py` on a machine without pytest, counts as a command, which no stray evidence row can meet.
  */
 export function readsAsProse(text: string, path = process.env.PATH ?? ""): boolean {
 	if (text.includes("`")) return false;
-	const word = text.trim().split(/\s+/)[0].replace(/[;&|]+$/, "");
-	return !(/[/~]/.test(word) || word.startsWith(".") || /^[A-Za-z_]\w*=/.test(word) || /^[A-Z][a-z]+-[A-Z]\w+$/.test(word) || runnable(word, path));
+	const trimmed = text.trim(), word = trimmed.split(/\s+/)[0].replace(/[;&|]+$/, "");
+	const runs = /[/~]/.test(word) || word.startsWith(".") || /^[A-Za-z_]\w*=/.test(word) || /^[A-Z][a-z]+-[A-Z]\w+$/.test(word) || runnable(word, path);
+	return !runs && PROSY.test(trimmed.replace(/'[^']*'|"[^"]*"/g, "''"));
 }
 
 /** The anchor a `todo` call names: the call, then each `tasks[]` item, each taking `anchor`, `metadata.anchor`, else a check spec's `run`. */

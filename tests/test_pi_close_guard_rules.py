@@ -41,12 +41,21 @@ class TestCloseGuardRules(unittest.TestCase):
                          ["`pytest -q`", None, "the reviewer's verdict"])
 
     def test_a_todo_anchor_is_a_command_when_its_first_word_runs(self):
-        prose = ("Design page is open for the boss", "FE2 car checks on final SHA", "tests pass, lint clean", "頁面已開給老闆", "boss approved the PR text", "4a5af255")
+        prose = ("Design page is open for the boss", "FE2 car checks on final SHA", "tests pass, lint clean", "頁面已開給老闆", "Boss approved the PR text")
         commands = ("make check", "go test ./...", "PYTHONPATH=. pytest -q", "uv run --with pytest pytest -q -k Foo", "`make check` passes on the final SHA",
                     "cd svc; npm test", "Rscript tests/run.R", "R CMD check .", "pytest -k 'a, b'", "grep -q 版本 README.md", "Invoke-Pester",
                     "./scripts/check.sh", "~/bin/check", "scripts/check.sh --fast")
         got = self.call(*[["readsAsProse", t] for t in (*prose, *commands)])
         self.assertEqual(dict(zip((*prose, *commands), got)), {**{t: True for t in prose}, **{t: False for t in commands}})
+
+    def test_a_command_stays_a_command_on_a_machine_without_its_tool(self):
+        with tempfile.TemporaryDirectory() as empty:
+            prose = ("Design page is open for the boss", "FE2 car checks on final SHA", "tests pass, lint clean", "頁面已開給老闆", "Boss approved the PR text")
+            commands = ("pytest -q tests/x.py", "Rscript tests/run.R", "Rscript run.R", "R CMD check .", "go test ./...", "make check", "pytest -k 'a, b'",
+                        "cd svc; npm test", "boss approved the PR text", "4a5af255", "python3 tests/x.py passes; settings show 0.7.2")
+            got = self.call(*[["readsAsProse", t, empty] for t in (*prose, *commands)])
+            self.assertEqual(dict(zip((*prose, *commands), got)), {**{t: True for t in prose}, **{t: False for t in commands}},
+                             "prose needs a first word that does not run and a prose sign: a capitalized first word before a plain word, CJK, or `, `")
 
     def test_the_tool_path_adds_the_repository_s_own_bins(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -55,7 +64,7 @@ class TestCloseGuardRules(unittest.TestCase):
             Path(tmp, ".venv", "bin", "vitest").chmod(0o755)
             path = self.call(["toolPath", tmp])[0]
             self.assertEqual(path.split(":"), [FAKE_BIN, f"{tmp}/.venv/bin", f"{tmp}/node_modules/.bin"])
-            self.assertEqual(self.call(["readsAsProse", "vitest run", path], ["readsAsProse", "vitest run"]), [False, True])
+            self.assertEqual(self.call(["readsAsProse", "vitest run, then lint", path], ["readsAsProse", "vitest run, then lint"]), [False, True])
 
     def test_a_todo_s_own_anchor(self):
         got = self.call(["todoAnchor", {"id": 1, "status": "in_progress", "anchor": "make check"}],

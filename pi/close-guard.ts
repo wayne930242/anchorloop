@@ -36,8 +36,12 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 	const fold = (key: string) => {
 		const s = scopes.get(key)!, session = scopes.get("session");
 		scopes.delete(key);
-		if (!session) scopes.set("session", { ...s, task: undefined });
-		else session.changes = [...session.changes, ...s.changes].sort((a, b) => a.seq - b.seq), session.notice = Math.max(session.notice, s.notice);
+		if (!session) scopes.set("session", { ...s, task: undefined, notice: s.changes.some(c => c.seq > s.notice) ? -1 : s.notice });
+		else {
+			session.changes = [...session.changes, ...s.changes].sort((a, b) => a.seq - b.seq);
+			// A change the todo was never named for makes the session due again; else the later of the two notices holds.
+			session.notice = s.changes.some(c => c.seq > s.notice) ? -1 : Math.max(session.notice, s.notice);
+		}
 	};
 	branch.forEach((entry, seq) => {
 		const d = entry.details;
