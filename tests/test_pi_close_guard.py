@@ -71,7 +71,9 @@ class TestCloseGuard(unittest.TestCase):
         return json.loads(proc.stdout.strip().splitlines()[-1])
 
     def notice(self, branch: list[dict]) -> str | None:
-        out = self.settle(branch)["result"]
+        return self.line(self.settle(branch)["result"])
+
+    def line(self, out: dict | None) -> str | None:
         if not out:
             return None
         self.assertNotIn("continue", out, "the guard never forces a turn")
@@ -155,18 +157,18 @@ class TestCloseGuard(unittest.TestCase):
             self.assertIsNone(self.notice([*branch, *bash("b", command)]))
         reminder = self.settle(passed)["result"]["entries"][0]
         self.assertIsNone(self.notice([*passed, reminder]))
-        self.assertIsNone(self.notice([*passed, say("Anchor: `make check`")]))
+        self.assertIn("#7", self.notice([*passed, say("Anchor: `make check`")]), "a stated anchor is the session's; #7 keeps its own")
         empty = {**snapshot, "data": {"v": 1, "tasks": [], "nextId": 1}}
         self.assertIsNone(self.notice([*passed, empty, snapshot]))  # id reused after clear
 
-    def test_batch_handoff_names_the_last_anchored_item(self) -> None:
+    def test_batch_handoff_names_the_anchored_item_in_progress(self) -> None:
         items = [{"subject": "one", "anchor": "make check"}, {"subject": "two", "metadata": {"anchor": "make check"}}, {"subject": "three"}]
-        tasks = [{**item, "id": i, "status": "pending"} for i, item in enumerate(items, 1)]
+        tasks = [{**item, "id": i, "status": "in_progress" if i == 2 else "pending"} for i, item in enumerate(items, 1)]
         snapshot = {"type": "custom", "customType": "todo/v1", "data": {"v": 1, "tasks": tasks, "nextId": 4}}
         branch = [call("todo", "t", action="create", tasks=items), snapshot, result("todo", "t"), *edit("e")]
         self.assertIn("#2", self.notice([*branch, *bash("b", "cd svc && make check")]))
-        rejected = [snapshot, call("todo", "u", action="update", id=1, anchor="make check"), result("todo", "u", is_error=True)]
-        self.assertIsNone(self.notice([*rejected, *edit("e"), *bash("b", "make check")]))
+        rejected = [call("todo", "u", action="update", id=2, evidence=[{"command": "make check", "result": "pass"}]), result("todo", "u", is_error=True)]
+        self.assertIn("#2", self.notice([*branch, *bash("b", "make check"), *rejected]), "a rejected call records no evidence")
 
     def test_a_failed_edit_is_not_a_change(self):
         branch = [say("Anchor: `pytest -q`"), *bash("b1", "pytest -q"), call("edit", "e1", path="a.py"), result("edit", "e1", is_error=True)]
@@ -187,10 +189,10 @@ class TestCloseGuard(unittest.TestCase):
         self.assertIsNone(self.notice([*kept_going, *bash("b2", "pytest -q"), todos({"id": 1, "subject": "fix", "status": "completed"})]))
 
     def test_a_todo_completed_without_a_run_after_the_last_change_is_still_flagged(self):
-        snapshot = todos({"id": 1, "subject": "fix", "status": "in_progress", "metadata": {"waitsOn": "CI"}})
+        snapshot = todos({"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check", "metadata": {"waitsOn": "CI"}})
         branch = [call("todo", "t", action="create", subject="fix", anchor="make check"), snapshot, result("todo", "t"), *edit("e1")]
         self.assertIsNone(self.notice(branch), "the anchored todo waits")
-        done = [*branch, call("todo", "u", action="update", id=1, status="completed"), todos({"id": 1, "subject": "fix", "status": "completed"}), result("todo", "u")]
+        done = [*branch, call("todo", "u", action="update", id=1, status="completed"), todos({"id": 1, "subject": "fix", "status": "completed", "anchor": "make check"}), result("todo", "u")]
         self.assertIn("`make check`", self.notice(done))
 
     def test_completing_a_todo_after_a_notice_for_the_same_change_is_flagged(self):
@@ -228,11 +230,13 @@ class TestCloseGuard(unittest.TestCase):
         branch = lambda *tasks: [call("todo", "t", action="create", subject="ship", metadata=spec), todos(*tasks), result("todo", "t"), *edit("e1")]
         self.assertIsNone(self.notice(branch(owner({"waitsOn": "CI"}), other({}))), "its todo waits, another one in progress does not matter")
         self.assertIn("`make check`", self.notice(branch(owner({}), other({"waitsOn": "boss"}))))
-        self.assertIn("`make check`", self.notice(branch(owner({}, "completed"), other({"waitsOn": "boss"}))))
+        closed = [*branch(owner({}), other({"waitsOn": "boss"})), todos(owner({}, "completed"), other({"waitsOn": "boss"}))]
+        self.assertIn("`make check`", self.notice(closed), "closing it unchecked is named")
+        self.assertIsNone(self.notice(branch(owner({}, "completed"), other({"waitsOn": "boss"}))), "an edit after it closed is the waiting todo's")
 
     def test_a_waiting_todo_is_not_reminded(self):
         anchored = lambda task: [call("todo", "t", action="create", subject="install", anchor="make check"), todos(task), result("todo", "t"), *edit("e1")]
-        base = {"id": 1, "subject": "install", "status": "in_progress"}
+        base = {"id": 1, "subject": "install", "status": "in_progress", "anchor": "make check"}
         for metadata in ({"waitsOn": "trains to end"}, {"until": "2099-12-01T18:00:00+08:00"}, {"waitsOn": "boss", "until": "2001-01-01"}):
             with self.subTest(metadata=metadata):
                 self.assertIsNone(self.notice(anchored({**base, "metadata": metadata})))
@@ -315,6 +319,112 @@ class TestCloseGuard(unittest.TestCase):
         branch = [say("Checks: `make check`"), *edit("e1", "README.md"), *bash("b1", "make check"), *edit("e2", "src/app.py"), *edit("e3", "CHANGELOG.md")]
         self.assertIn("`make check`", self.notice(branch))
         self.assertIn("`make check`", self.notice([say("Verify: `make check`"), *edit("e1"), *monitor("m1", "make check", "5")]))
+
+    def deliver(self, branch: list[dict]) -> tuple[list[dict], str | None]:
+        """Settles once: the branch with the guard's line appended as pi records it, and that line."""
+        out = self.settle(branch)["result"]
+        return ([*branch, out["entries"][-1]] if out else branch), self.line(out)
+
+    def test_a_standalone_edit_without_a_check_is_named_once(self):
+        for brief, expected in (("Fix the parser.\nAnchor: `pytest -q`", "`pytest -q`"), ("Fix the parser.", "Anchor:")):
+            with self.subTest(brief=brief):
+                branch, line = self.deliver([user(brief), *edit("e1"), *bash("b1", "git diff")])
+                self.assertIn(expected, line)
+                self.assertIsNone(self.deliver([*branch, *edit("e2"), *bash("b2", "git status")])[1])
+
+    def test_a_dispatch_main_is_not_judged_for_old_or_child_work(self):
+        branch, line = self.deliver([user("You coordinate the box."), *edit("e1", "/Users/me/Downloads/cleanup-branches.sh"),
+                                     *bash("b1", "sh -n ~/Downloads/cleanup-branches.sh")])
+        self.assertIn("Anchor:", line, "the session's own unchecked edit is named once")
+        herdr = {"herdr": {"name": "sb-fix", "runs": [{"name": "sb-fix", "id": "r1"}]}}
+        fix = {"id": 122, "subject": "fix sb", "status": "pending", "anchor": "npm test"}
+        bound = {**fix, "status": "in_progress", "owner": "sb-fix", "metadata": herdr}
+        plan = {"id": 107, "subject": "flow templates", "status": "pending", "anchor": "Design page scratch/flow-templates/design.md is open for the boss; slice 1 lands"}
+        passed = {**bound, "evidence": [{"command": "npm test", "result": "pass", "ref": "child:sb-fix"}]}
+        steps = [[call("todo", "t1", action="create", subject="fix sb", anchor="npm test"), todos(fix), result("todo", "t1")],
+                 [*edit("e2", "scratch/briefs/sb-fix.md"), call("subagent", "s1", agent="worker", item="01a217e6#122"), result("subagent", "s1"), todos(bound)],
+                 [call("todo", "t2", action="create", subject="flow templates", anchor=plan["anchor"]), todos(bound, plan), result("todo", "t2")],
+                 [call("todo", "t3", action="update", id=122, evidence=passed["evidence"]), todos(passed, plan), result("todo", "t3")],
+                 [todos({**passed, "status": "completed"}, {**plan, "status": "in_progress"})]]
+        for i, step in enumerate(steps):
+            branch, line = self.deliver([*branch, *step])
+            self.assertIsNone(line, f"step {i}")
+
+    def test_a_reviewer_or_planner_writing_its_report_gets_no_notice(self):
+        for brief, path in (("Review fix/x at abc123.\nReality anchor: `uv run pytest -q`", "scratch/box-reviews/rev5303.md"),
+                            ("Review fix/x.\nReality anchor: `uv run pytest -q`", "reviews/rev5303.txt"),
+                            ("Plan the split.", "/tmp/plan-split.md"), ("Plan the split.", "/Users/me/.pi/agent/plans/split.md")):
+            with self.subTest(path=path):
+                self.assertIsNone(self.notice([user(brief), *bash("b1", "git diff"), *edit("e1", path)]))
+        coded = [user("Fix it.\nAnchor: `make check`"), *edit("e1"), *edit("e2", "scratch/report.md")]
+        self.assertIn("`make check`", self.notice(coded), "a code edit still needs its check")
+
+    def test_a_later_failing_evidence_row_supersedes_a_pass(self):
+        def record(call_id: str, *results: str) -> list[dict]:
+            rows = [{"command": "make check", "result": r} for r in results]
+            return [call("todo", call_id, action="update", id=1, evidence=rows), result("todo", call_id)]
+        anchored = [say("Anchor: `make check`"), *edit("e1")]
+        self.assertIn("`make check`", self.notice([*anchored, *record("t1", "pass"), *record("t2", "fail")]))
+        self.assertIn("`make check`", self.notice([*anchored, *record("t1", "pass", "fail")]))
+        self.assertIsNone(self.notice([*anchored, *record("t1", "fail"), *record("t2", "pass")]))
+        self.assertIn("Anchor:", self.notice([say("Fixing it."), *edit("e1"), *record("t1", "pass"), *record("t2", "fail")]))
+
+    def test_a_prose_anchor_asks_once_for_evidence(self):
+        task = {"id": 3, "subject": "design", "status": "in_progress", "anchor": "Design page is open for the boss, with a recommendation"}
+        other = {"id": 4, "subject": "other", "status": "pending"}
+        branch, line = self.deliver([call("todo", "t", action="create", subject="design", anchor=task["anchor"]), todos(task, other), result("todo", "t"),
+                                     *edit("e1", "site/page.html")])
+        for token in ("#3", "evidence"):
+            self.assertIn(token, line)
+        for step in ([todos(task, {**other, "status": "in_progress"})], [todos({**task, "activeForm": "drafting"}, other)], edit("e2", "site/page.css")):
+            branch, line = self.deliver([*branch, *step])
+            self.assertIsNone(line)
+        record = [call("todo", "u", action="update", id=3, evidence=[{"command": "boss saw the page", "result": "pass"}]), result("todo", "u")]
+        branch, line = self.deliver([*branch, *record])
+        self.assertIsNone(line)
+        self.assertIn("#3", self.notice([*branch, *edit("e3", "site/page.css")]), "a change after the evidence starts a new stretch")
+
+    def test_an_edit_counts_toward_the_todo_in_progress(self):
+        one = {"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check"}
+        two = {"id": 2, "subject": "docs", "status": "pending", "anchor": "npm test"}
+        branch = [todos(one, two), *edit("e1"), *bash("b1", "make check"), call("todo", "r", action="update", id=1, evidence=[{"command": "make check", "result": "pass"}]),
+                  result("todo", "r"), call("todo", "u", action="update", id=2, status="in_progress", anchor="npm test"),
+                  todos({**one, "status": "completed"}, {**two, "status": "in_progress"}), result("todo", "u")]
+        self.assertIsNone(self.notice(branch), "#2's anchor does not judge #1's edit")
+        line = self.notice([*branch, *edit("e2", "src/docs.py")])
+        self.assertIn("`npm test`", line)
+        self.assertNotIn("make check", line)
+
+    def test_a_closed_todo_stops_asking(self):
+        task = {"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check"}
+        other = {"id": 2, "subject": "next", "status": "pending"}
+        branch, line = self.deliver([call("todo", "t", action="create", subject="fix", anchor="make check"), todos(task, other), result("todo", "t"), *edit("e1")])
+        self.assertIn("`make check`", line)
+        branch, line = self.deliver([*branch, todos({**task, "status": "completed"}, other)])
+        self.assertIn("`make check`", line, "closing it unchecked is named once")
+        for step in (todos({**task, "status": "completed"}, {**other, "status": "in_progress"}),
+                     todos({**task, "status": "completed", "activeForm": "done"}, {**other, "status": "completed"})):
+            branch, line = self.deliver([*branch, step])
+            self.assertIsNone(line)
+        self.assertIsNone(self.notice([*branch[:4], *edit("e1"), todos({**task, "status": "deleted"}, other)]))
+
+    def test_a_change_after_a_pass_starts_a_new_stretch(self):
+        branch, line = self.deliver([say("Anchor: `make check`"), *edit("e1")])
+        self.assertIn("`make check`", line)
+        branch, line = self.deliver([*branch, *bash("b1", "make check"), *edit("e2")])
+        self.assertIn("`make check`", line)
+        legacy = {"type": "custom_message", "customType": "anchorloop-close-guard", "content": "old", "details": {"change": "r-e1"}}
+        self.assertIsNone(self.notice([say("Anchor: `make check`"), *edit("e1"), legacy]), "a notice from before scopes still counts")
+
+    def test_a_parent_edit_beside_a_child_todo_is_the_session_s(self):
+        child = {"id": 5, "subject": "fix", "status": "in_progress", "anchor": "npm test", "metadata": {"herdr": {"name": "w1"}}}
+        mine = {"id": 6, "subject": "docs", "status": "in_progress", "anchor": "make docs"}
+        line = self.notice([say("Anchor: `make check`"), todos(child), *edit("e1")])
+        self.assertIn("`make check`", line)
+        self.assertNotIn("npm test", line)
+        both = self.notice([say("Anchor: `make check`"), todos(child), *edit("e1"), todos(child, mine), *edit("e2", "docs/x.py")])
+        self.assertIn("`make docs`", both)
+        self.assertIn("Also: changes outside a todo.", both)
 
     def test_earlier_proposed_entries_are_kept(self):
         prior = {"type": "custom", "customType": "other", "data": {}}

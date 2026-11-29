@@ -50,7 +50,7 @@ flowchart TD
 
 pi-straw-boss's planning prompt has the coordinator write one todo per task with `subject`, `owner`, `description`, `blockedBy`, and `graph` (`single-loop`, `fan-out/fan-in`, or `orchestrator-worker`). The `metadata` holds `anchor`, `checkpoint`, and `points`.
 
-anchorloop reads `metadata.anchor` as the task's own check, and the close guard counts it like an `Anchor:` line.
+anchorloop reads `metadata.anchor` as the task's own check, and the close guard judges by it the changes the coordinator makes while that todo is in progress; a todo bound to a child's run is the child's work, so a change the coordinator makes beside it is judged by the session's `Anchor:` line.
 The coordinator reviews each worker's diff, not its report, and runs the check again only when its own change or an integration altered the tree the worker passed on.
 
 </details>

@@ -4,38 +4,42 @@ The full behavior behind the [README](../README.md). The skills tell an agent ho
 
 | Extension | What it does | Section |
 | --- | --- | --- |
-| `pi/close-guard.ts` | Adds one line when a run settles after a file change with no passing run of its anchor since. | [The close guard](#the-close-guard) |
+| `pi/close-guard.ts` | Adds one line when a run settles after this session changed a file with no passing run of its anchor since. | [The close guard](#the-close-guard) |
 | `pi/validate-tool-use.ts` | Validates skills, instruction files, and specs after each edit. | [Validators](#validators) |
 
 ## The close guard
 
 The one claim worth checking in code is the last one a run makes: that the check it named passed on the tree it leaves behind.
-When a run settles, `pi/close-guard.ts` reads the session branch and, if a file changed after the anchor last passed, adds one short line to the session.
+When a run settles, `pi/close-guard.ts` reads the session branch and, if a file this session changed has no passing run of its anchor since, adds one short line to the session.
 The line is shown in the transcript and reaches the model with the next prompt; it never starts a turn.
 
 <details>
 <summary>What counts as the anchor, a change, and a passing run</summary>
 
-The anchor is the last labelled check line (`Anchor:`, `Reality anchor:`, `Gate:`, `Gates:`, `Check:`, `Checks:`, `Verify:`, `Verification:`, `Done when:`, `檢查：`, `驗證：`, `驗收：`; bold, list, and heading markers also count; a label other than `Anchor:` counts only when its line holds a backticked command) in the brief, meaning the first user message, or in the agent's text, or the last anchor on a `todo` call, whichever came later. The guard reads the call first, then each `tasks[]` item in order, taking the first non-empty string from `anchor` and `metadata.anchor` at each step, or else the `metadata.sb.spec.check.run` of a straw-boss check spec.
-Each backticked command in the line is one check; a task anchor without backticks is one command as written.
-An anchor with no command, such as a reviewer's verdict or a person's acceptance, is not judged.
+The session's anchor is the last labelled check line (`Anchor:`, `Reality anchor:`, `Gate:`, `Gates:`, `Check:`, `Checks:`, `Verify:`, `Verification:`, `Done when:`, `檢查：`, `驗證：`, `驗收：`; bold, list, and heading markers also count; a label other than `Anchor:` counts only when its line holds a backticked command) in the brief, meaning the first user message, or in the agent's text. In a branch without pi-todo-ledger's `todo/v1` snapshots, the last anchor on a `todo` call takes its place when it came later: the guard reads the call first, then each `tasks[]` item in order, taking the first non-empty string from `anchor` and `metadata.anchor` at each step, or else the `metadata.sb.spec.check.run` of a straw-boss check spec.
+With the ledger, a todo's own anchor is its `anchor`, else its `metadata.anchor`, else its check spec's `run`, read from the latest snapshot; a todo without one is judged by the session's anchor.
+Each backticked command in an anchor is one check; a todo anchor without backticks is one command as written, unless it reads as prose: it starts with a capital letter (an `ENV=` assignment aside), or holds a line break, CJK text, or a `, ` or `; ` separator.
+A stated anchor with no command, such as a reviewer's verdict or a person's acceptance, is not judged; a todo anchor that reads as prose is met by passing evidence recorded on that todo.
 
-A change is a `write` or `edit` that succeeded; prose (`.md`, `.txt`, `.rst`) written after a code change does not move the last change, so a report or changelog written after the check does not undo it.
+A change is a `write` or `edit` that succeeded, other than a report or plan: a prose file (`.md`, `.markdown`, `.txt`, `.rst`) under a `scratch/`, `tmp/`, or `*reviews/` directory, `/tmp` included, or a Markdown file with no `docs/` or `skills/` directory in its path. Other prose written after a code change does not move the last change, so a changelog written after the check does not undo it.
+Each change belongs to the todos in progress when it was made, only the anchored ones when some are, and with no todo in progress to the session. A todo whose work runs in a child takes no change: the ledger bound a child's run to it (`metadata.herdr`), or it holds evidence with a `ref` of `child:<id>`; a change the parent makes beside it belongs to the session, and the child's own edits are in the child's session.
 A run of a check is a `bash` call, or a monitor started with `MonitorCreate` once its outcome arrives, whose command contains the check's text, with runs of spaces collapsed, so `uv run pytest -q tests/` counts for `pytest -q`.
-A run passes when its exit code is 0; a `todo` call that records passing `evidence` after the last change counts as a passing run of each check its `command` contains, until a later run of that check replaces it.
+A run passes when its exit code is 0; each `evidence` row a `todo` call records counts as a run of each check its `command` contains, passing or failing by its `result`, and the latest run or row of a check wins. A todo counts the rows recorded on it; the session counts every row.
 
-The guard speaks when files changed and either no anchor was stated and no passing evidence was recorded since, or some check's latest run came before the last change or failed.
-The line names the checks still missing, for example:
+The guard speaks when a todo or the session holds a change and either it has no anchor and no passing evidence since, or some check's latest run came before its last change or failed, or its prose anchor has no passing evidence since.
+The line names the checks still missing and their todo, for example:
 
 ```text
-anchorloop: no passing run of `pytest -q` after the last change.
+anchorloop: no passing run of `pytest -q` after the last change under #3.
 ```
 
-The guard reports missing checks once, then stays quiet until the todo list changes: further edits alone do not bring the line back, while a todo update, such as completing a task, does, even when nothing else changed since the last line.
-It also stays quiet while the anchor's todo waits, that is, while the todo whose `anchor` or straw-boss check spec named the anchor is open and has `metadata.waitsOn` set or a `metadata.until` still ahead (pi-todo-ledger's `waitsOn` and `until` fields; `until` counts only as an ISO date or date-time with a `T` on a real calendar day, the form the ledger and straw-boss accept); for an anchor stated in text, while every todo in progress waits, unless a todo was completed after the last change.
+A prose anchor gets `anchorloop: the anchor of #3 names no command; once it is met, record evidence for #3 with todo update.` instead; when several are due, the line names the latest and lists the rest after `Also:`.
+After a line, each scope it named stays quiet until a change follows a later passing run or row, or, for a todo with a command anchor, until that todo's entry in the list changes; a change to another todo does not bring it back.
+A todo completed with its check still missing is named once more at its closing and never after, a deleted todo is never named, and a prose anchor gets one line per stretch of changes.
+It also stays quiet while the change's todo waits, that is, while it is open and has `metadata.waitsOn` set or a `metadata.until` still ahead (pi-todo-ledger's `waitsOn` and `until` fields; `until` counts only as an ISO date or date-time with a `T` on a real calendar day, the form the ledger and straw-boss accept); for the session's changes, while every todo in progress waits, unless a todo was completed after the last change.
 
-With pi-todo-ledger installed, the guard also names the task whose anchor passed and asks the agent to append any unrecorded runs with `todo update`: one `evidence` item per run, with `command`, `result: "pass"`, and `sha` when known.
-The guard identifies the task from the accepted call and the branch’s `todo/v1` snapshot; it judges the run from the bash result, never from the ledger.
+With pi-todo-ledger installed, the guard also names the todo whose own `anchor` passed and asks the agent to append any unrecorded runs with `todo update`: one `evidence` item per run, with `command`, `result: "pass"`, and `sha` when known.
+The guard identifies the todo from the branch’s `todo/v1` snapshot; it judges the run from the bash result, never from the ledger.
 For this reminder, each check must pass as written after the last edit (a simple `cd dir &&` or `uv run` prefix also counts); a command that only prints the check or masks its failure supplies no evidence.
 The same run gets one reminder, visible on the next prompt; only the agent can write the ledger.
 Everything is read from the branch, so a resumed or reloaded session reads the same state.

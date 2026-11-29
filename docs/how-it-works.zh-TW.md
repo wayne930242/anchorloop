@@ -4,38 +4,42 @@
 
 | Extension | 作用 | 章節 |
 | --- | --- | --- |
-| `pi/close-guard.ts` | 一次執行停下時，若檔案改過之後 anchor 沒有通過的執行，就加上一行提醒。 | [收尾守門](#the-close-guard) |
+| `pi/close-guard.ts` | 一次執行停下時，若這個 session 改過檔案之後 anchor 沒有通過的執行，就加上一行提醒。 | [收尾守門](#the-close-guard) |
 | `pi/validate-tool-use.ts` | 每次編輯後驗證 skill、指令檔與 spec。 | [驗證器](#validators) |
 
 ## 收尾守門
 
 值得用程式碼檢查的主張只有一個，就是一次執行最後的那句話：它指定的檢查，在它留下的這棵樹上通過了。
-執行停下時，`pi/close-guard.ts` 讀 session 的 branch；若 anchor 最後一次通過之後還有檔案被改，就在 session 加上一行簡短提醒。
+執行停下時，`pi/close-guard.ts` 讀 session 的 branch；若這個 session 改過的檔案之後，它的 anchor 沒有通過的執行，就在 session 加上一行簡短提醒。
 這一行會顯示在對話紀錄裡，並隨下一個提示送到模型；它不會開啟新的一輪。
 
 <details>
 <summary>什麼算 anchor、什麼算變更、什麼算通過的執行</summary>
 
-anchor 是 brief（也就是第一則使用者訊息）或 agent 文字裡最後一行標示檢查的行（`Anchor:`、`Reality anchor:`、`Gate:`、`Gates:`、`Check:`、`Checks:`、`Verify:`、`Verification:`、`Done when:`、`檢查：`、`驗證：`、`驗收：`；粗體、清單與標題標記也算；`Anchor:` 以外的標示，要那一行含反引號指令才算），或 `todo` 呼叫最後指定的 anchor，以較晚的為準。守衛先讀呼叫本身，再依序讀每個 `tasks[]` 項目；每次從 `anchor`、`metadata.anchor` 依序取第一個非空白字串，都沒有時改取 straw-boss 檢查規格的 `metadata.sb.spec.check.run`。
-那一行裡每個反引號包住的指令都是一項檢查；沒有反引號的任務 anchor 整個視為一條指令。
-沒有指令的 anchor，例如 reviewer 的判定或某個人的驗收，不在判斷範圍內。
+session 的 anchor 是 brief（也就是第一則使用者訊息）或 agent 文字裡最後一行標示檢查的行（`Anchor:`、`Reality anchor:`、`Gate:`、`Gates:`、`Check:`、`Checks:`、`Verify:`、`Verification:`、`Done when:`、`檢查：`、`驗證：`、`驗收：`；粗體、清單與標題標記也算；`Anchor:` 以外的標示，要那一行含反引號指令才算）。branch 上沒有 pi-todo-ledger 的 `todo/v1` 快照時，`todo` 呼叫最後指定的 anchor 若較晚出現，就取而代之：守門先讀呼叫本身，再依序讀每個 `tasks[]` 項目；每次從 `anchor`、`metadata.anchor` 依序取第一個非空白字串，都沒有時改取 straw-boss 檢查規格的 `metadata.sb.spec.check.run`。
+有帳本時，todo 自己的 anchor 依序是它的 `anchor`、`metadata.anchor`、檢查規格的 `run`，從最新的快照讀出；沒有自己 anchor 的 todo，以 session 的 anchor 判斷。
+anchor 裡每個反引號包住的指令都是一項檢查；沒有反引號的 todo anchor 整個視為一條指令，除非它讀起來是文句：以大寫字母開頭（`ENV=` 這類環境變數設定除外），或含換行、CJK 文字，或含 `, `、`; ` 分隔。
+宣告的 anchor 若沒有指令，例如 reviewer 的判定或某個人的驗收，不在判斷範圍內；讀起來是文句的 todo anchor，要靠記在該 todo 上的通過 evidence 達成。
 
-變更是成功的 `write` 或 `edit`；程式變更之後寫的文字檔（`.md`、`.txt`、`.rst`）不會移動最後一次變更，所以檢查之後才寫的報告或 changelog 不會讓檢查失效。
+變更是成功的 `write` 或 `edit`，報告與計畫除外：位在 `scratch/`、`tmp/` 或 `*reviews/` 目錄（含 `/tmp`）下的文字檔（`.md`、`.markdown`、`.txt`、`.rst`），或路徑裡沒有 `docs/`、`skills/` 目錄的 Markdown 檔。程式變更之後寫的其他文字檔不會移動最後一次變更，所以檢查之後才寫的 changelog 不會讓檢查失效。
+每次變更屬於改動當下進行中的 todo，其中有 anchor 的存在時只屬於那些；沒有進行中的 todo 時，屬於 session。工作在子代理裡進行的 todo 不承接變更：帳本把子代理的執行綁到它身上（`metadata.herdr`），或它帶有 `ref` 為 `child:<id>` 的 evidence；父代理在它旁邊做的變更屬於 session，子代理自己的編輯則在子代理的 session 裡。
 一次檢查的執行，是指令內容包含該檢查文字的 `bash` 呼叫，或以 `MonitorCreate` 啟動、結果已送回的 monitor（連續空白視為一個），所以 `uv run pytest -q tests/` 也算 `pytest -q` 的執行。
-結束代碼為 0 的執行才算通過；最後一次變更之後，以 `todo` 呼叫記下的通過 `evidence`，算作其 `command` 所含的每項檢查各通過一次，直到該檢查之後再次執行取而代之。
+結束代碼為 0 的執行才算通過；`todo` 呼叫記下的每一筆 `evidence`，都算作其 `command` 所含每項檢查的一次執行，依 `result` 算通過或失敗，而一項檢查以最晚的執行或紀錄為準。todo 只計記在它身上的紀錄；session 計所有紀錄。
 
-檔案改過，而且沒有宣告 anchor、之後也沒記下通過的 evidence，或某項檢查最近一次執行早於最後一次變更或失敗時，守門才會出聲。
-那一行會列出還缺的檢查，例如：
+某個 todo 或 session 有變更，而且它沒有 anchor、之後也沒記下通過的 evidence，或某項檢查最近一次執行早於它的最後一次變更或失敗，或它文句式的 anchor 之後沒有通過的 evidence 時，守門才會出聲。
+那一行會列出還缺的檢查和所屬的 todo，例如：
 
 ```text
-anchorloop: no passing run of `pytest -q` after the last change.
+anchorloop: no passing run of `pytest -q` after the last change under #3.
 ```
 
-還缺的檢查提醒一次後，守門就保持安靜，直到 todo 清單有變動：只是再改檔案不會讓提醒回來，更新 todo（例如把任務標為完成）才會，即使上次提醒之後沒有其他變動也一樣。
-anchor 所屬的 todo 在等待時，守門也不提醒，也就是以 `anchor` 或 straw-boss 檢查規格指定這個 anchor 的 todo 尚未完成，且設了 `metadata.waitsOn`，或 `metadata.until` 的時間還沒到（即 pi-todo-ledger 的 `waitsOn`、`until` 欄位；`until` 須是以 `T` 連接、日期真實存在的 ISO 日期或日期時間，也就是帳本與 straw-boss 接受的格式）；在文字裡宣告的 anchor，則在每個進行中的 todo 都在等待時不提醒，但最後一次變更之後有 todo 被標為完成時仍會提醒。
+文句式的 anchor 則改為 `anchorloop: the anchor of #3 names no command; once it is met, record evidence for #3 with todo update.`；同時有好幾項該提醒時，那一行列出最晚的一項，其餘列在 `Also:` 之後。
+提醒過後，那一行列到的每個範圍都保持安靜，直到之後有通過的執行或紀錄、其後又有變更，或者（對有指令 anchor 的 todo）直到清單裡那個 todo 本身有變動；其他 todo 的變動不會讓提醒回來。
+檢查仍缺就標為完成的 todo，在完成時再提醒一次，之後不再提醒；刪除的 todo 不會被提醒；文句式的 anchor 每一段連續變更只提醒一次。
+變更所屬的 todo 在等待時，守門也不提醒，也就是該 todo 尚未完成，且設了 `metadata.waitsOn`，或 `metadata.until` 的時間還沒到（即 pi-todo-ledger 的 `waitsOn`、`until` 欄位；`until` 須是以 `T` 連接、日期真實存在的 ISO 日期或日期時間，也就是帳本與 straw-boss 接受的格式）；session 的變更，則在每個進行中的 todo 都在等待時不提醒，但最後一次變更之後有 todo 被標為完成時仍會提醒。
 
-若已安裝 pi-todo-ledger，守門也會在任務的 anchor 通過後指出任務編號，請 agent 用 `todo update` 補記尚未登錄的執行：每次執行各佔一筆 `evidence`，填入 `command`、`result: "pass"`，若知道當時的版本則一併填入 `sha`。
-守門從成功的工具呼叫和 branch 上的 `todo/v1` 快照辨認任務；檢查是否通過，看的是 bash 執行結果，不是帳本。
+若已安裝 pi-todo-ledger，守門也會在 todo 自己的 `anchor` 通過後指出 todo 編號，請 agent 用 `todo update` 補記尚未登錄的執行：每次執行各佔一筆 `evidence`，填入 `command`、`result: "pass"`，若知道當時的版本則一併填入 `sha`。
+守門從 branch 上的 `todo/v1` 快照辨認 todo；檢查是否通過，看的是 bash 執行結果，不是帳本。
 要收到這項提醒，每個檢查都須在最後一次編輯後按原指令執行並通過（前面可加簡單的 `cd dir &&` 或 `uv run`）；只印出指令或掩蓋失敗的呼叫不能當作證據。
 同一次執行只提醒一次，agent 在下次收到提示時才會看到；帳本仍由 agent 寫入。
 一切都從 branch 讀出，所以恢復或重新載入的 session 讀到的是同樣的狀態。

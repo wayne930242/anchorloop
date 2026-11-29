@@ -50,7 +50,7 @@ flowchart TD
 
 pi-straw-boss 的 planning prompt 要協調者每項任務寫一個 todo，帶 `subject`、`owner`、`description`、`blockedBy` 與 `graph`（`single-loop`、`fan-out/fan-in` 或 `orchestrator-worker`）。`metadata` 帶 `anchor`、`checkpoint` 與 `points`。
 
-anchorloop 把 `metadata.anchor` 讀成該任務自己的檢查，收尾守門把它當成 `Anchor:` 那一行計算。
+anchorloop 把 `metadata.anchor` 讀成該任務自己的檢查，收尾守門用它判斷協調者在該 todo 進行中所做的變更；綁到子代理執行的 todo 是子代理的工作，所以協調者在它旁邊做的變更，以 session 的 `Anchor:` 那一行判斷。
 協調者審的是每個 worker 的 diff，不是它的回報；只有自己的改動或整合改變了 worker 通過的那棵樹時，才再跑一次檢查。
 
 </details>
