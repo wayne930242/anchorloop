@@ -591,12 +591,12 @@ class TestCloseGuard(unittest.TestCase):
                     self.assertIn(expected, line or "")
 
     def test_property_no_parent_change_3_6_0_names_goes_unnamed(self):
-        """3,000 seeded sessions against the 3.6.0 guard; tests/close_guard_property.mjs states the invariant."""
+        """5,000 seeded sessions against the 3.6.0 guard; tests/close_guard_property.mjs states the invariant and its accepted divergence."""
         proc = subprocess.run([shutil.which("node"), str(REPO / "tests" / "close_guard_property.mjs"), str(EXTENSION), str(REPO / "tests" / "fixtures" / "close-guard-3.6.0.ts"),
-                               str(REPO), "3000", "1"], capture_output=True, text=True, cwd=REPO, env={**os.environ, "PATH": FAKE_BIN})
+                               str(REPO), "5000", "1"], capture_output=True, text=True, cwd=REPO, env={**os.environ, "PATH": FAKE_BIN})
         self.assertEqual(proc.returncode, 0, proc.stderr)
         summary = json.loads(proc.stdout.strip().splitlines()[-1])
-        self.assertEqual(summary["sequences"], 3000)
+        self.assertEqual(summary["sequences"], 5000)
         self.assertGreater(summary["oldLines"], 1000, "the sessions exercise 3.6.0's notices")
         self.assertEqual(summary["failures"], 0, summary["examples"])
 
