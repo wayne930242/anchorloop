@@ -106,5 +106,5 @@ host 在 session 指令裡用一段 `## Seam bindings` 綁定它們，每個 sea
 ## 列車之後
 
 車廂沒有剩下的階段時，會通知它的協調者：「landed in `<version>`, your commit is `<sha>`」。
-協調者收到這則通知後關票。
+車廂的票跟著工單走時，由工單目前的寫入者在合併後關票（`ttt order close`），協調者收到通知時只確認票已關閉。不在任何工單上的票由協調者關閉。todo 面板與看板從不關票。
 佇列清空、也沒有階段在跑時，owner 升級為 `idle`，由 host 關閉它。
