@@ -16,7 +16,7 @@ Every entry skill runs this loop. The target project's instructions and an exact
 
 The close guard adds one line when a run settles after a file change with no passing run of the backticked anchor since; answer it with the run or with why the anchor does not apply, and when the work waits on something outside the run, mark its todo with `waitsOn` so the guard holds off.
 
-Optionally, when landed work closes its ticket, hand over first: check whether the project's docs describing the changed area need writing back, and note for the next owner any caution reaching past this change, such as another team's docs or a shared contract. Write each where the project's instructions say; a project that names no such place skips this step.
+Optionally, when landed work closes its ticket, hand over before it closes, whoever closes it (you, or a work order's writer for a train ticket): check whether the project's docs describing the changed area need writing back, and note for the next owner any caution reaching past this change, such as another team's docs or a shared contract. Write each where the project's instructions say; a project that names no such place skips this step.
 
 ## Findings
 
