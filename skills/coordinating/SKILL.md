@@ -32,17 +32,15 @@ One task per unit of work, written before its child starts:
 - **Outcome**: what the task promises (branch ready, car landed, deployed). A child's exit, a passing check, a finished review, and a landed change are distinct facts; the task completes only on its own.
 - **Owner**: the child, or you.
 - **Dependencies**: the tasks whose output or landed change it needs. Serialize only on a real dependency or shared files; run the rest in parallel within capacity.
-- **Anchor**: the lightest check that fails today, from the kinds below. The child gets it as its `Anchor:` line, so the plan, the child, and your acceptance run one check.
+- **Anchor**: the lightest check that fails today. Before dispatch, write each branch-bound check as a plain command in its own code span (e.g. `npm test` or `./check.sh`), and give the child the same `Anchor:` line.
 - **Checkpoint**: `own`, or the checkpoint task that accepts it.
 - **Detail**: the app, a parallel writer's isolated checkout, and the exact path of any artifact a dependent reads.
 - **Wait**: a task waiting on a person or a time names it in the plan, and a scheduled check of yours ends the wait, so no stale notice wakes you.
 
 Anchor kinds:
 
-- **testing** (code): the smallest red-first test; repo-wide checks run once, at the checkpoint.
-- **pseudo-human**: operate the real interface and capture screenshots and measurements.
-- **human**: the user judges feel, wording, or a business rule.
-- **adversarial review**: a fresh-context challenge against the requirements, for read-only work with no executable check.
+- **command**: the smallest red-first test, including runnable UI checks; repo-wide checks belong at the checkpoint.
+- **separate unbound todo**: manual visual checks, the user's acceptance, or a fresh-context review without an executable check.
 
 ## 3. Place checkpoints
 
@@ -68,7 +66,7 @@ Write the brief in English by [agent-terse](../agent-terse/SKILL.md)'s fields, a
 
 As each result arrives:
 
-1. Read the child's branch at its head (the log and the diff against its base) before completing its task; when the report's green run names another commit or none, run the task's anchor on that head yourself. The rest of the check is anchorloop's Delegation, against the task's promised outcome.
+1. Read the child's log and diff against its base. For branch-bound completion, rerun each anchor command yourself on the clean branch head (`cd <worktree> && <cmd>` in `bash`, or `MonitorCreate` for long checks). Use plain calls without pipes such as `| tail`; the child's run does not count as yours.
 2. Complete the task only on that outcome, then start every task it unblocked, within capacity.
 3. A failed or cancelled child: mark its dependents blocked and escalate what comes next.
 4. A child's question: answer within the authorizations you hold, else take it to the approver, and send the answer back through the result route.

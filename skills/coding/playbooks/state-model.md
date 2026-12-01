@@ -17,7 +17,7 @@
 5. Show: write the small chart, each rule with its result, and each path with its red output into a page in the reader's language and open it with `show_doc` and `view: "page"`; the reader confirms the flow and rules before any production change, and a corrected rule goes back to step 2.
 6. Fix until each replay test is green, update the spec to the fixed behavior, and rerun until every rule holds. When fixes are out of scope, the replay tests stay red on an unmerged branch, one ticket per bug naming its test.
 
-**Anchor:** the TLC report, where every rule holds and was shown able to break, or each broken rule has a replay test run red, then green after the fix or parked in a ticket.
+Anchor on the model-check or replay-test commands. Use the TLC report to show each rule holds and can break; for each broken rule, run a replay test red, then green after the fix, or park it in a ticket.
 
 **Reply:** the rules, each bug path in the reader's sentence, what the model leaves out, and the command that reruns the configs.
 

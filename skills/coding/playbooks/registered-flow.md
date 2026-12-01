@@ -9,6 +9,6 @@
 5. Tests from the definition: walk it for one test per registered transition, reached by the shortest path from the initial state through the public seam, and one test that sends every unregistered (state, event) pair and asserts a rejection with the record unchanged.
 6. A race between two events on one record is the version check's, with a test that interleaves them at the write. When the user takes the [state-model](state-model.md) offer, carry its agreed rules back here as guards.
 
-**Anchor:** the per-transition tests and the unregistered-pair test green, the chart check green, and the single-writer check run red on a planted write.
+Put the commands for the transition tests, unregistered-pair test, chart check, and single-writer check in the anchor. Prove the single-writer check goes red on a planted write.
 
 **Reply:** the chart, each writer routed or removed, the transitions the reader confirmed or left open, and what the table cannot show.
