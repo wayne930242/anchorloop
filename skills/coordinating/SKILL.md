@@ -19,7 +19,7 @@ Read [seams](references/seams.md) first. It names the six seams a host binds (pl
 
 Take the first that fits, and name it in the plan:
 
-- **single-loop**: one bounded task, for you or one child. The plan is one task with its anchor.
+- **single-loop**: one bounded task, for you or one child. The plan is that task with its anchor, plus any review and merge checkpoints it needs.
 - **fan-out/fan-in**: independent branches run in children, and one checkpoint joins their results.
 - **orchestrator-worker**: several children, each owning one app's or area's task end to end, with dependency edges between tasks.
 
@@ -68,7 +68,7 @@ Write the brief in English by [agent-terse](../agent-terse/SKILL.md)'s fields, a
 
 As each result arrives:
 
-1. Check it as anchorloop's Delegation says, against the task's promised outcome.
+1. Read the child's branch at its head (the log and the diff against its base) before completing its task; when the report's green run names another commit or none, run the task's anchor on that head yourself. The rest of the check is anchorloop's Delegation, against the task's promised outcome.
 2. Complete the task only on that outcome, then start every task it unblocked, within capacity.
 3. A failed or cancelled child: mark its dependents blocked and escalate what comes next.
 4. A child's question: answer within the authorizations you hold, else take it to the approver, and send the answer back through the result route.

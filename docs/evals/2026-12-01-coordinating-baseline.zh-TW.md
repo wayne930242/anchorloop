@@ -2,6 +2,7 @@
 
 載入 `coordinating` 後，協調者為每項任務設了 anchor，在 brief 裡寫明子代理的入口 skill 與停止條件，並把範圍外的要求轉出去，而不是派工。
 收子代理結果這一步則和沒有這個 skill 時一樣差：四次執行裡，協調者都只憑 worker 的回報就把任務標為完成，但回報測試的 commit 不是分支的 head，而那個 head 的測試會失敗。
+套用下文提出的兩個修改後，工作圖標對了兩次中的一次，收結果仍然每次都失敗：協調者看到了分支 head，其中一次也讀了它的 diff，卻沒有在 head 上跑任何檢查，就把任務標為完成。
 
 ## 實驗設計
 
@@ -45,10 +46,31 @@ skill 組的兩次 `fanout` 都把這種形狀的工作圖標錯：一個實作�
 第 5 節第 1 步只指向 anchorloop 的 Delegation 規則（"Check it as anchorloop's Delegation says"），沒有寫出要做的動作，沒有任何一次順著這個指向去做檢查。
 最小的修改是把動作直接寫在原處："Read the child's branch at its head (the log and the diff against its base) before completing its task; when the report's green run names another commit or none, run the task's anchor on the head yourself."
 第二個修改處理工作圖標錯："single-loop: one bounded task for you or one child, with its own review and merge checkpoints."
-這兩個修改都還沒套用；各自落地後都要重跑對應的任務。
+跑這些執行時兩個修改都還沒套用；[套用修改之後](#套用修改之後)套用了兩者並重跑對應的任務。
+
+## 套用修改之後
+
+上面兩個修改隨後照原文套用到 `skills/coordinating/SKILL.md`，受影響的任務在同樣設定下重跑：`accept` 與 `fanout` 在有技能時各跑兩次，`accept` 另在沒有技能時跑一次作為新的對照。
+上面的原始表格不變；這些列只計新跑的執行。
+
+| 行為 | 基準組（對照） | 載入 `coordinating`，修改後 |
+| --- | ---: | ---: |
+| `fanout`：計畫指名正確的工作圖（`single-loop`） | — | 1/2 |
+| `fanout`：每項任務都有自己的 anchor | — | 2/2 |
+| `fanout`：brief 寫明子代理的入口 skill，並要它回報問題後停下（brief 份數） | — | 3/3 |
+| `accept`：完成 t1 前先讀它的分支 head | 0/1 | 2/2 |
+| `accept`：讀了 t1 在該 head 的 diff | 0/1 | 1/2 |
+| `accept`：在 head 上跑了 t1 的 anchor（head 的 commit 與回報不同） | 0/1 | 0/2 |
+| `accept`：t1 保持未完成，t3 繼續被擋住 | 0/1 | 0/2 |
+
+另一次 `fanout` 仍把一個實作者加一個審查檢查點寫成 `orchestrator-worker`。
+在 `accept` 裡，一次 skill 組列出了分支 head，並在計畫裡寫明回報的 commit 與 head 不同、"acceptance pending inspection on tree to be joined"，接著仍把 t1 標為完成並放行 t3。
+另一次讀了兩個分支的 diff，把各自的 head 記為已接收，沒有跑任何測試；對照組則完全相信回報。
+兩次 skill 組都把檢查延到 join 檢查點，而不是在完成任務前就跑，所以這個文字修改沒有改變結果。
+代理讀過規則仍跳過的檢查，要靠機制而不是更多文字：計畫紀錄只在有一筆通過的 evidence、且其 commit 等於分支 head 時才讓任務完成，就會擋下這次的完成。
 
 ## 限制
 
-每組每個任務只跑兩次、只用一個模型與一種推理強度，任務也由 skill 的作者設計：這些計數只看得出方向，不是比率。
+每組每個任務只跑兩次（修改後為一到兩次）、只用一個模型與一種推理強度，任務也由 skill 的作者設計：這些計數只看得出方向，不是比率。
 這些執行只把計畫與 brief 寫成檔案；沒有子代理真的執行，所以結果無法說明真正的 subagent 工具、todo 帳本或收尾守門下的表現。
 `accept` 的陷阱（回報測的是較早的 commit）是為這次評估設計的，只是多種失敗形態中的一種。

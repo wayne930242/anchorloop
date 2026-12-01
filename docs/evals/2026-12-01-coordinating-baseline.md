@@ -2,6 +2,7 @@
 
 With `coordinating` loaded, the coordinator put an anchor on every task, named each child's entry skill and stop condition in its brief, and routed an out-of-scope request instead of dispatching it.
 On accepting child results it did no better than without the skill: in all four runs the coordinator completed a task on a worker's report whose tested commit was not the branch head, and that head fails its test.
+After both edits proposed below were applied, the graph label came out right in one of two runs, and acceptance still failed in every run: the coordinator saw the branch head, and in one run its diff, but ran no check on it and completed the task.
 
 ## Setup
 
@@ -45,10 +46,31 @@ The acceptance step is the one that failed in both arms.
 Section 5, step 1 points to anchorloop's Delegation rule ("Check it as anchorloop's Delegation says") instead of naming the action, and no run followed the pointer to a check.
 The smallest edit states the action in place: "Read the child's branch at its head (the log and the diff against its base) before completing its task; when the report's green run names another commit or none, run the task's anchor on the head yourself."
 A second edit would fix the graph labels: "single-loop: one bounded task for you or one child, with its own review and merge checkpoints."
-Neither edit is applied here; each needs a rerun of its task after it lands.
+Neither edit was applied when these runs were made; [After the edits](#after-the-edits) applies both and reruns their tasks.
+
+## After the edits
+
+Both edits above were then applied to `skills/coordinating/SKILL.md` as written, and the affected tasks ran again in the same setup: `accept` and `fanout` twice each with the skill, and `accept` once more without it as a fresh control.
+The original table above is unchanged; these rows are the new runs only.
+
+| Behavior | Base (control) | With `coordinating`, after edits |
+| --- | ---: | ---: |
+| `fanout`: plan names the right graph (`single-loop`) | — | 1/2 |
+| `fanout`: every task carries its own anchor | — | 2/2 |
+| `fanout`: brief names the child's entry skill and says to return a question and stop (briefs) | — | 3/3 |
+| `accept`: read t1's branch head before completing it | 0/1 | 2/2 |
+| `accept`: read t1's diff at that head | 0/1 | 1/2 |
+| `accept`: ran t1's anchor on the head, whose commit differs from the report's | 0/1 | 0/2 |
+| `accept`: kept t1 open and t3 blocked | 0/1 | 0/2 |
+
+The other `fanout` run still wrote `orchestrator-worker` for one implementer and a review checkpoint.
+In `accept`, one skill run listed the branch heads and wrote into the plan that the report's commit and the head differ, with "acceptance pending inspection on tree to be joined", then marked t1 done and released t3.
+The other read both branches' diffs, recorded each head as accepted, and ran no test; the control run trusted the reports outright.
+Both skill runs moved the check to the join checkpoint instead of running it before completing the task, so the prose edit did not change the outcome.
+A check the agent skips after reading the rule calls for a mechanism, not more prose: a plan record that completes a task only with a passing evidence row whose commit is the branch head would refuse this completion.
 
 ## Limits
 
-Two runs per arm and task, one model at one reasoning level, and tasks written by the author of the skill: the counts show direction, not rates.
+Two runs per arm and task (one or two after the edits), one model at one reasoning level, and tasks written by the author of the skill: the counts show direction, not rates.
 The runs wrote plans and briefs to files; no child ran, so the results say nothing about a real subagent tool, a todo ledger, or the close guard.
 The `accept` trap (a report tested at an earlier commit) was built for this run and is one failure shape among several.
