@@ -59,7 +59,8 @@ Start each child on its role's entry skill:
 | worker | `coding` for code, `writing` for prose |
 | reviewer | `inspecting` |
 | scout | `investigating` |
-| planner, or a child that coordinates | `coordinating` |
+| child that coordinates | `coordinating` |
+| planner | `coordinating`, stopping after section 3 with the plan as its report |
 
 Write the brief in English by [agent-terse](../agent-terse/SKILL.md)'s fields, and add the entry skill, the `Anchor:` line, the checkpoints you keep, and a stop condition. End it with: when a decision its quoted authorizations do not cover is needed, or a rule it follows says to ask first, return the question through the result route and stop.
 

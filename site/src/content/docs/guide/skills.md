@@ -14,6 +14,7 @@ anchorloop            loop card · playbooks: autonomous-run, pause, pickup
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
 ├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model  (+ Mini SDD)
+├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams)
 ├─ integrating      receive-car · train · urgent-car  (+ seams)
 ├─ deploying        deploy · rollback
 ├─ writing          draft · tighten · comments · pr-description
@@ -24,13 +25,15 @@ shared              grilling · domain-modeling · human-feedback (uat) · agent
 
 The tree shows which entry skills exist and the playbooks each owns. Entry skills also call each other and the shared skills at fixed points:
 
-<!-- Diagram: the cross-references found in coding/SKILL.md, writing/playbooks/draft.md, grilling/SKILL.md, visual-designing/SKILL.md, human-feedback/SKILL.md, anchorloop/SKILL.md, and integrating/playbooks/train.md. -->
+<!-- Diagram: the cross-references found in coding/SKILL.md, writing/playbooks/draft.md, grilling/SKILL.md, visual-designing/SKILL.md, human-feedback/SKILL.md, anchorloop/SKILL.md, coordinating/SKILL.md, and integrating/playbooks/train.md. -->
 
 ```mermaid
 flowchart LR
   loop["anchorloop<br/>every entry skill runs its loop"]
   loop -.->|"friction"| solid["solid-loop"]
   loop -.->|"briefs"| terse["agent-terse"]
+  coordinating -.->|"briefs"| terse
+  coordinating -.->|"handoff: car slip"| integrating
   integrating -->|"deploy stage"| deploying
   integrating -.->|"train review"| inspecting
   coding -.->|"spec first: decide"| grilling
@@ -53,6 +56,7 @@ A playbook has an ownership line, numbered steps, and a `Reply:` line that sets 
 | `answering` | Every material claim carries its source and evidence grade. | `explain`, `compare` |
 | `writing` | A reader without the conversation's context: a fresh subagent can say what the text asks of its reader. | `draft`, `tighten`, `comments`, `pr-description` |
 | `visual-designing` | The person's verdict on rendered frames. | `compare`, `refine`, `motion` |
+| `coordinating` | The plan closed: every task complete on its promised outcome or reported blocked, every checkpoint's anchor passing on the tree it accepted, every child accounted for. | None; six seams a host binds |
 | `integrating` | The full gates passed once on the exact merged head, the review of that head holds P0=0 and P1=0, every car's approval is quoted. | `receive-car`, `train`, `urgent-car` |
 | `deploying` | Each target runs the version that was shipped, read from the target, with its approval quoted. | `deploy`, `rollback` |
 | `solid-loop` | The validator is clean and every edited section passes the no-op test. | `apply-friction`, `author-skill`, `bootstrap` |

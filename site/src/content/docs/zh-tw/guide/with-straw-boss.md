@@ -11,11 +11,11 @@ anchorloop 不靠 pi-straw-boss 也能用，而 pi-straw-boss 的合併列車需
 
 ## 誰做什麼
 
-<!-- 來源：~/projects/pi-straw-boss 的 docs/how-it-works.md（各種位置、main 的種類）、prompts/main.md、prompts/integrator.md、prompts/train.md；anchorloop 的 skills/anchorloop 與 skills/integrating。 -->
+<!-- 來源：~/projects/pi-straw-boss 的 docs/how-it-works.md（各種位置、main 的種類）、prompts/main.md、prompts/integrator.md、prompts/train.md；anchorloop 的 skills/anchorloop、skills/coordinating 與 skills/integrating。 -->
 
 | Session | pi-straw-boss 給它 | anchorloop 給它 |
 | --- | --- | --- |
-| 主 agent（`coordinator`） | 該分頁的指揮鏈：做計畫、派 worker、問 boss。 | 循環：每個 todo 的 `metadata.anchor` 是它的檢查，worker 通過的執行就是協調者的 verify，兩個以上 worker 共同完成的改動，交給一位沒看過該改動的審查員。 |
+| 主 agent（`coordinator`） | 該分頁的指揮鏈：做計畫、派 worker、問 boss。 | `coordinating` skill：工作圖、計畫的任務與檢查點、brief、收下結果。循環：每個 todo 的 `metadata.anchor` 是它的檢查，worker 通過的執行就是協調者的 verify，兩個以上 worker 共同完成的改動，交給一位沒看過該改動的審查員。 |
 | 塔台 | 在工作區的各個 main 之間轉送工作；轉送車廂單。 | 不需要什麼：它只轉送，loop 在它轉送去的 session 裡跑。 |
 | 整合員（`integ <project>`） | 收下並安排車廂，請塔台開列車。 | `integrating` skill 的 `receive-car` playbook。 |
 | 列車（`train <code>`） | 為一班列車開的獨立 session。 | `integrating` 與 `deploying` skill 的步驟。 |
@@ -25,7 +25,7 @@ anchorloop 不靠 pi-straw-boss 也能用，而 pi-straw-boss 的合併列車需
 
 main 的種類（`coordinator`、`integrator`、`standing`）是 pi-straw-boss 的概念；anchorloop 沒有種類，每個 session 都跑同一條循環規則。
 
-兩個套件在三個地方相接：計畫寫下的 todo 清單、讓 `integrating` 與 `deploying` 成為列車流程的 merge-train 契約，以及交接帶著的接續筆記。
+兩個套件在三個地方相接：計畫寫下的 todo 清單（它的欄位綁定 `coordinating` 的 seam）、讓 `integrating` 與 `deploying` 成為列車流程的 merge-train 契約，以及交接帶著的接續筆記。
 
 </details>
 
@@ -34,7 +34,7 @@ main 的種類（`coordinator`、`integrator`、`standing`）是 pi-straw-boss �
 計畫就是 todo，每個 todo 的 `metadata.anchor` 指名它的檢查。
 brief 把這道檢查當成 `Anchor:` 那一行交給 worker，所以計畫、worker 的檢查與協調者的 verify 是同一道檢查。
 
-<!-- 圖：~/projects/pi-straw-boss 的 prompts/planning.md（graph、anchor、checkpoint metadata，blockedBy）；anchorloop 的 skills/anchorloop/SKILL.md（Review、Delegation）、pi/close-guard.ts。 -->
+<!-- 圖：~/projects/pi-straw-boss 的 prompts/planning.md（graph、anchor、checkpoint metadata，blockedBy）；anchorloop 的 skills/coordinating/SKILL.md、skills/anchorloop/SKILL.md（Review、Delegation）、pi/close-guard.ts。 -->
 
 ```mermaid
 flowchart TD
@@ -48,7 +48,7 @@ flowchart TD
 <details>
 <summary>雙方各寫什麼</summary>
 
-pi-straw-boss 的 planning prompt 要協調者每項任務寫一個 todo，帶 `subject`、`owner`、`description`、`blockedBy` 與 `graph`（`single-loop`、`fan-out/fan-in` 或 `orchestrator-worker`）。`metadata` 帶 `anchor`、`checkpoint` 與 `points`。
+anchorloop 的 `coordinating` skill 寫怎麼規劃；pi-straw-boss 的 planning prompt 寫出它在 sb 用的欄位與工具，要協調者每項任務寫一個 todo，帶 `subject`、`owner`、`description`、`blockedBy` 與 `graph`（`single-loop`、`fan-out/fan-in` 或 `orchestrator-worker`）。`metadata` 帶 `anchor`、`checkpoint` 與 `points`。
 
 anchorloop 把 `metadata.anchor` 讀成該任務自己的檢查，收尾守門用它判斷協調者在該 todo 進行中所做的變更；綁到子代理執行的 todo 是子代理的工作，所以協調者在它旁邊做的變更，以 session 的 `Anchor:` 那一行判斷。
 協調者審的是每個 worker 的 diff，不是它的回報；只有自己的改動或整合改變了 worker 通過的那棵樹時，才再跑一次檢查。

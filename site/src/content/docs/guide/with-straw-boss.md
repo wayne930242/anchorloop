@@ -11,11 +11,11 @@ This page covers only the seams between them; each project's own pages explain t
 
 ## Who does what
 
-<!-- Sources: ~/projects/pi-straw-boss docs/how-it-works.md (positions, main kinds), prompts/main.md, prompts/integrator.md, prompts/train.md; anchorloop skills/anchorloop and skills/integrating. -->
+<!-- Sources: ~/projects/pi-straw-boss docs/how-it-works.md (positions, main kinds), prompts/main.md, prompts/integrator.md, prompts/train.md; anchorloop skills/anchorloop, skills/coordinating, and skills/integrating. -->
 
 | Session | pi-straw-boss gives it | anchorloop gives it |
 | --- | --- | --- |
-| Main agent (`coordinator`) | The tab's chain of command: plans, dispatches workers, asks the boss. | The loop: each todo's `metadata.anchor` is its check, a worker's passing run is the coordinator's verify, and two or more workers bring a reviewer who has not seen the change. |
+| Main agent (`coordinator`) | The tab's chain of command: plans, dispatches workers, asks the boss. | The `coordinating` skill: the graph, the plan's tasks and checkpoints, briefs, and accepting results. The loop: each todo's `metadata.anchor` is its check, a worker's passing run is the coordinator's verify, and two or more workers bring a reviewer who has not seen the change. |
 | Tower | Routes work between the mains of a workspace; forwards car slips. | Nothing it needs: it forwards, and the loops run in the sessions it routes to. |
 | Integrator (`integ <project>`) | Receives and places cars, and asks the tower to open trains. | The `integrating` skill's `receive-car` playbook. |
 | Train (`train <code>`) | A session of its own for one train. | The `integrating` and `deploying` skills' steps. |
@@ -25,7 +25,7 @@ This page covers only the seams between them; each project's own pages explain t
 
 A main's kind (`coordinator`, `integrator`, `standing`) is a pi-straw-boss notion; anchorloop has no kinds, only the one loop rule every session runs.
 
-The two packages meet at three points: the todo list a plan writes, the merge-train contract that makes `integrating` and `deploying` the train's procedure, and the resume note a handoff carries.
+The two packages meet at three points: the todo list a plan writes, whose fields bind `coordinating`'s seams, the merge-train contract that makes `integrating` and `deploying` the train's procedure, and the resume note a handoff carries.
 
 </details>
 
@@ -34,7 +34,7 @@ The two packages meet at three points: the todo list a plan writes, the merge-tr
 A plan is todos, and each todo's `metadata.anchor` names its check.
 The brief hands that check to the worker as its `Anchor:` line, so the plan, the worker's check, and the coordinator's verify are one check.
 
-<!-- Diagram: ~/projects/pi-straw-boss prompts/planning.md (graph, anchor, checkpoint metadata, blockedBy); anchorloop skills/anchorloop/SKILL.md (Review, Delegation), pi/close-guard.ts. -->
+<!-- Diagram: ~/projects/pi-straw-boss prompts/planning.md (graph, anchor, checkpoint metadata, blockedBy); anchorloop skills/coordinating/SKILL.md, skills/anchorloop/SKILL.md (Review, Delegation), pi/close-guard.ts. -->
 
 ```mermaid
 flowchart TD
@@ -48,7 +48,7 @@ flowchart TD
 <details>
 <summary>What each side writes</summary>
 
-pi-straw-boss's planning prompt has the coordinator write one todo per task with `subject`, `owner`, `description`, `blockedBy`, and `graph` (`single-loop`, `fan-out/fan-in`, or `orchestrator-worker`). The `metadata` holds `anchor`, `checkpoint`, and `points`.
+anchorloop's `coordinating` skill holds how a coordinator plans; pi-straw-boss's planning prompt names the sb fields and tools for it and has the coordinator write one todo per task with `subject`, `owner`, `description`, `blockedBy`, and `graph` (`single-loop`, `fan-out/fan-in`, or `orchestrator-worker`). The `metadata` holds `anchor`, `checkpoint`, and `points`.
 
 anchorloop reads `metadata.anchor` as the task's own check, and the close guard judges by it the changes the coordinator makes while that todo is in progress; a todo bound to a child's run is the child's work, so a change the coordinator makes beside it is judged by the session's `Anchor:` line.
 The coordinator reviews each worker's diff, not its report, and runs the check again only when its own change or an integration altered the tree the worker passed on.

@@ -14,6 +14,7 @@ anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
 ├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model（+ Mini SDD）
+├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams）
 ├─ integrating      receive-car · train · urgent-car（+ seams）
 ├─ deploying        deploy · rollback
 ├─ writing          draft · tighten · comments · pr-description
@@ -24,13 +25,15 @@ anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
 
 這棵樹列出有哪些入口 skill，以及各自擁有的 playbook。入口 skill 也會在固定的地方互相呼叫，或呼叫共用 skill：
 
-<!-- 圖：coding/SKILL.md、writing/playbooks/draft.md、grilling/SKILL.md、visual-designing/SKILL.md、human-feedback/SKILL.md、anchorloop/SKILL.md 與 integrating/playbooks/train.md 裡找得到的相互引用。 -->
+<!-- 圖：coding/SKILL.md、writing/playbooks/draft.md、grilling/SKILL.md、visual-designing/SKILL.md、human-feedback/SKILL.md、anchorloop/SKILL.md、coordinating/SKILL.md 與 integrating/playbooks/train.md 裡找得到的相互引用。 -->
 
 ```mermaid
 flowchart LR
   loop["anchorloop<br/>每個入口 skill 都跑它的循環"]
   loop -.->|"friction"| solid["solid-loop"]
   loop -.->|"brief"| terse["agent-terse"]
+  coordinating -.->|"brief"| terse
+  coordinating -.->|"交接：car slip"| integrating
   integrating -->|"deploy 階段"| deploying
   integrating -.->|"列車 review"| inspecting
   coding -.->|"先寫 spec：decide"| grilling
@@ -53,6 +56,7 @@ flowchart LR
 | `answering` | 每個重要主張都附出處與證據等級。 | `explain`、`compare` |
 | `writing` | 一位沒有對話脈絡的讀者：全新的 subagent 能說出這段文字要讀者做什麼。 | `draft`、`tighten`、`comments`、`pr-description` |
 | `visual-designing` | 人對已渲染畫面的結論。 | `compare`、`refine`、`motion` |
+| `coordinating` | 計畫關閉：每一項都在承諾的結果上完成或回報卡住、每個檢查點的 anchor 在它接收的那棵樹上通過、每個子代理都有交代。 | 無；宿主綁定的六個 seam |
 | `integrating` | 完整 gate 在實際合併的那個 head 上通過一次、該 head 的 review 為 P0=0 且 P1=0、每節車廂的核准都有引述。 | `receive-car`、`train`、`urgent-car` |
 | `deploying` | 每個目標都在跑已發出的版本，從目標讀出，並附核准的引述。 | `deploy`、`rollback` |
 | `solid-loop` | 驗證器乾淨，且每個編輯過的段落都通過 no-op 測試。 | `apply-friction`、`author-skill`、`bootstrap` |

@@ -1,6 +1,6 @@
-# 協調者的入口技能 `coordinating`：設計稿
+# 協調者的入口技能 `coordinating`：設計
 
-Status: proposed（草稿技能在分支 `feat/coordinator-entry`，未發版、未改版號）
+Status: approved（老闆 2026-12-01：「核可，細節照建議」；六個問題都選 A，其餘設計核可）
 
 ## 結論
 
@@ -9,7 +9,7 @@ anchorloop 新增第十個入口技能 `coordinating`，給「自己不動手、
 仿照 `integrating` 的接縫（seams）寫法，技能只講抽象的「計畫紀錄」「派工」「回報路徑」等六個接縫；sb 這類宿主在自己的檔案裡把接縫綁到 `todo` 欄位、`subagent`、`call_tower` 這些實際工具。
 planning.md 從 59 行縮到約 46 行，字數從 5,057 降到約 2,800（含原樣保留的 train 段），只剩 sb 的綁定；技能本身不出現任何 sb 專有名稱，沒有 sb 的人也能用。
 
-技能草稿：[`skills/coordinating/SKILL.md`](../../skills/coordinating/SKILL.md)，接縫說明：[`skills/coordinating/references/seams.md`](../../skills/coordinating/references/seams.md)。
+技能：[`skills/coordinating/SKILL.md`](../../skills/coordinating/SKILL.md)，接縫說明：[`skills/coordinating/references/seams.md`](../../skills/coordinating/references/seams.md)。
 
 ## 技能做什麼
 
@@ -37,7 +37,7 @@ flowchart TD
 
 ## 技能宣告的接縫
 
-和 `integrating` 用同一個 `## Seam bindings` 區塊；一行綁一個接縫，各技能只讀自己的接縫名稱。`Approval` 與 `Escalation route` 兩個名稱和 `integrating` 共用，一行同時綁兩個技能（見待決問題 5）。frontmatter 帶 `coordination-contract: "1"`，宿主可以檢查自己綁的是哪一版。
+和 `integrating` 用同一個 `## Seam bindings` 區塊；一行綁一個接縫，各技能只讀自己的接縫名稱。`Approval` 與 `Escalation route` 兩個名稱和 `integrating` 共用，一行同時綁兩個技能（見下方決定 5）。frontmatter 帶 `coordination-contract: "1"`，宿主可以檢查自己綁的是哪一版。
 
 | 接縫 | 決定什麼 | 沒綁時的預設 | sb 的綁定（縮減後的 planning.md） |
 |---|---|---|---|
@@ -128,7 +128,7 @@ Car slip = handoff. (the current train-check paragraph, unchanged)
 sb 這邊連帶要動的地方（下一段工作，本分支不動）：
 
 - `prompts/main.md` 第 2 行「Read planning.md (plans, anchors, briefs)」改成「跑 `coordinating`，planning.md 綁它的接縫」；第 2、3、13 行裡「一個 app 一個 worker、遵守 `blockedBy`、閒置就派工、完成才結 todo、失敗就回報被卡住的下游、收尾條件」都已在技能裡，刪掉；`boss_pair`、看板清空留下。
-- `src/planhint.ts`：協調者沒填 `graph` 時，sb 從 planning.md 的 §1、§2 摘一段送回去，裁切清單要求那幾句話存在，測試要求三個圖名各成一行、所有欄位名都在；上面的提案都保留了，但 §1 的說明文字變了，比對原文的那項測試要照新文字重跑。插單時送的 §5 會只剩 sb 專有的兩行（見待決問題 1）。
+- `src/planhint.ts`：協調者沒填 `graph` 時，sb 從 planning.md 的 §1、§2 摘一段送回去，裁切清單要求那幾句話存在，測試要求三個圖名各成一行、所有欄位名都在；上面的提案都保留了，但 §1 的說明文字變了，比對原文的那項測試要照新文字重跑。插單時送的 §5 會只剩 sb 專有的兩行（見下方決定 1）。
 - `tests/duty-prompts.test.ts` 的字數上限（main.md 加 planning.md 不超過 8,559 字）會因為縮減而寬鬆，上限照新量測值往下調。
 
 ## 角色對應的入口技能
@@ -139,7 +139,7 @@ sb 這邊連帶要動的地方（下一段工作，本分支不動）：
 | reviewer | `inspecting` | 已有審查角色契約時，契約管範圍與格式，技能只補 Standards 與 Spec 兩個面向 |
 | scout | `investigating` | 證據分級照 `investigating` |
 | main（sb 的 coordinator、standing） | `coordinating` | 新增 |
-| planner | `coordinating`，寫完計畫就停 | brief 沒列，提案見待決問題 6 |
+| planner | `coordinating`，寫完 §1–§3 就停 | 見下方決定 6 |
 
 ## 對 agent 的日常有什麼不同
 
@@ -149,158 +149,21 @@ sb 這邊連帶要動的地方（下一段工作，本分支不動）：
 - **sb 的計畫提示**：主代理沒填 `graph` 時仍會收到提示，內容變短，只剩 sb 的欄位。
 - **close guard**：不變。它仍讀 todo 的 `anchor` 與 `Anchor:` 行，技能沒有新增任何程式。
 
-## 接下來的工作（老闆核可後）
+## 接下來的工作
 
-1. anchorloop：README 與 README.zh-TW 的技能樹加上 `coordinating`；文件站 `guide/skills.md`、`guide/with-straw-boss.md` 與兩頁的 zh-tw 版同步；`package.json` 與 `pyproject.toml` 升到 3.8.0。檢查：`uv run python hooks/validate_all.py .`、`uv run --with pytest pytest -q`、`cd site && npm run check && npm run build`。
+1. anchorloop（分支上已完成）：README 與 README.zh-TW 的技能樹加上 `coordinating`；文件站首頁、`guide/skills.md`、`guide/with-straw-boss.md` 與它們的 zh-tw 版同步；`docs/how-it-works.md` 與中文版補一句計畫欄位與守門的關係。版號 3.8.0 由上層在審過後發版時升。檢查：`uv run python hooks/validate_all.py .`、`uv run --with pytest pytest -q`、`cd site && npm run check && npm run build`。
 2. anchorloop：依 solid-loop 的寫技能流程，在乾淨目錄讓模型分別在有、無這個技能時做同一個三工作的派工任務，比較計畫是否每項有 anchor、檢查點是否放在 join 與 merge 之前；結果記在 `docs/evals/`。
-3. sb（另一個 repo，依第 1 項發版後的版本）：planning.md 縮減、main.md 指向技能、planhint 與測試更新、角色定義加上入口技能（依待決問題 2）。
+3. sb（另一個 repo，依第 1 項發版後的版本）：planning.md 縮減、main.md 指向技能、planhint 與測試更新、角色定義加上入口技能（依決定 2）。
 
-## 待決問題
+## 決定
 
-### 1. 插單時 sb 送什麼
+老闆 2026-12-01 核可：「核可，細節照建議」，頁面表單 q1–q6 都選 A，其餘設計核可。
 
-老闆在 11/26 定下「sb 在派工當下送規則」：主代理插單時，sb 把 planning.md §5 原文送回去。§5 的通用作法搬進技能後，§5 只剩 sb 的兩行。
-
-```options
-- title: A. 提示改成「照 coordinating 的插單步驟」加上 sb 的兩行
-  recommended: true
-  body: 技能已在主代理的 context 裡，提示只需點名，規則仍只有一份。
-  pros: ["規則只有一個出處", "提示更短"]
-  cons: ["提示本身不再帶完整步驟，依賴技能已載入"]
-- title: B. §5 保留完整原文
-  body: planning.md 照舊把四條作法留著，sb 原樣送。
-  pros: ["即時送出的規則最完整"]
-  cons: ["同一套規則在兩個 repo 各一份，改一邊會漂移"]
-- title: C. sb 從已安裝的 anchorloop 讀技能原文再送
-  body: planhint 找到 coordinating 的 SKILL.md，摘 §6 送出。
-  pros: ["完整且只有一份"]
-  cons: ["sb 依賴 anchorloop 的檔案路徑與段落編號，跨套件耦合"]
-```
-
-### 2. 角色的入口技能綁在哪裡
-
-```options
-- title: A. reviewer、scout 寫在 sb 角色定義的 skills 欄；worker 由 brief 指定
-  recommended: true
-  body: reviewer 與 scout 的入口固定，worker 要看工作是程式或文字。
-  pros: ["固定的自動載入", "worker 保有彈性"]
-  cons: ["sb 角色檔要改"]
-- title: B. 全部寫在 brief
-  body: 協調者每次在 brief 寫入口技能。
-  pros: ["sb 不用改角色檔"]
-  cons: ["漏寫就退回靠描述猜"]
-- title: C. 只寫在技能的對照表
-  body: 宿主不綁，子代理自己看描述挑。
-  pros: ["零改動"]
-  cons: ["和現在一樣，沒有保證"]
-```
-
-### 3. sb 找不到 coordinating 時怎麼辦
-
-merge train 缺 `integrating` 時 sb 會回報 blocked，因為猜出來的程序會亂 merge。規劃沒有這種風險，缺技能只會讓計畫變差。
-
-```options
-- title: A. 主代理啟動時提醒一次，指出要安裝的套件，照常運作
-  recommended: true
-  body: planning.md 的綁定仍可用，只是少了通用規則。
-  pros: ["不會因為少一個技能整個 tab 停擺"]
-  cons: ["沒裝的人規劃品質較差而不自知"]
-- title: B. 比照 merge train，回報 blocked
-  body: 檢查 coordination-contract，不符就停。
-  pros: ["行為一致、強制安裝"]
-  cons: ["沒有實際損害卻擋下所有派工"]
-```
-
-### 4. anchorloop 的 Delegation 段要不要瘦身
-
-anchorloop 的 Delegation 段有幾句只對協調者有意義（brief 帶 `Anchor:`、看子代理的 diff、交代每個子代理、追加工作交給新子代理、移除 worktree 前的檢查）。
-
-```options
-- title: A. 保留在 anchorloop，coordinating 指過去
-  recommended: true
-  body: 任何入口技能都可能派一個 scout 或 reviewer，這些規則對它們也成立。
-  pros: ["核心迴圈不動", "非協調者派工時也看得到"]
-  cons: ["協調者要讀兩個地方"]
-- title: B. 搬進 coordinating，anchorloop 只留一句指向
-  body: 協調規則集中在一處。
-  pros: ["協調者讀一份就夠"]
-  cons: ["其他入口技能派子代理時少了這些規則"]
-```
-
-### 5. Approval 與 Escalation route 是否與 integrating 共用名稱
-
-```options
-- title: A. 共用：一行同時綁兩個技能
-  recommended: true
-  body: 授權 merge 的人就是決定計畫問題的人，兩者回報卡住也送同一處。
-  pros: ["sb 只要寫一行", "不會兩邊綁到不同的人"]
-  cons: ["sb 現有的 Approval 行只講 train，要改寫成涵蓋規劃決定"]
-- title: B. 各自命名（如 Decision owner、Report route）
-  body: 兩個技能的接縫完全獨立。
-  pros: ["改一邊不影響另一邊"]
-  cons: ["同一件事綁兩次，容易不一致"]
-```
-
-### 6. planner 角色用哪個入口
-
-```options
-- title: A. coordinating，寫完計畫（§1–§3）就停
-  recommended: true
-  body: planner 的產出就是工作圖、每項的 anchor 與檢查點，正好是技能的前三步。
-  pros: ["計畫格式與協調者執行時一致"]
-  cons: ["需要在技能或 planner 角色裡寫明停點"]
-- title: B. coding 的 Spec first（Mini SDD）
-  body: planner 先寫規格再拆工作。
-  pros: ["適合需求本身還不清楚的工作"]
-  cons: ["Mini SDD 不產生派工計畫，還要另外轉成工作項"]
-```
-
-```form
-title: coordinating 設計決定
-submit: 送出決定
-questions:
-  - name: q1
-    label: 1. 插單時 sb 送什麼
-    type: single
-    choices:
-      - {value: A, label: "A. 提示點名技能加 sb 兩行", recommended: true}
-      - {value: B, label: "B. §5 保留完整原文"}
-      - {value: C, label: "C. sb 讀技能原文"}
-  - name: q2
-    label: 2. 角色的入口技能綁在哪裡
-    type: single
-    choices:
-      - {value: A, label: "A. reviewer、scout 寫在角色檔；worker 由 brief 指定", recommended: true}
-      - {value: B, label: "B. 全部寫在 brief"}
-      - {value: C, label: "C. 只寫在技能對照表"}
-  - name: q3
-    label: 3. sb 找不到 coordinating 時
-    type: single
-    choices:
-      - {value: A, label: "A. 提醒一次，照常運作", recommended: true}
-      - {value: B, label: "B. 回報 blocked"}
-  - name: q4
-    label: 4. anchorloop 的 Delegation 段
-    type: single
-    choices:
-      - {value: A, label: "A. 保留，coordinating 指過去", recommended: true}
-      - {value: B, label: "B. 搬進 coordinating"}
-  - name: q5
-    label: 5. Approval、Escalation route 名稱
-    type: single
-    choices:
-      - {value: A, label: "A. 與 integrating 共用", recommended: true}
-      - {value: B, label: "B. 各自命名"}
-  - name: q6
-    label: 6. planner 的入口
-    type: single
-    choices:
-      - {value: A, label: "A. coordinating，寫完計畫就停", recommended: true}
-      - {value: B, label: "B. coding 的 Spec first"}
-  - name: approve
-    label: 7. 其餘設計（技能內容、六個接縫、角色對照）是否核可
-    type: single
-    choices:
-      - {value: yes, label: "核可，照接下來的工作進行", recommended: true}
-      - {value: revise, label: "要修改（請在下方寫明）"}
-```
+| 問題 | 決定 | 落在哪裡 |
+|---|---|---|
+| 1. 插單時 sb 送什麼 | 提示點名 `coordinating` 的插單步驟，再加 sb 自己的兩行 | sb：planhint 與 planning.md §5 |
+| 2. 角色的入口技能綁在哪裡 | reviewer、scout 寫在 sb 角色定義的 skills 欄；worker 由 brief 指定 | sb：roles；技能 §4 的對照表 |
+| 3. sb 找不到 `coordinating` 時 | 主代理啟動時提醒一次，指出要安裝的套件，照常運作 | sb |
+| 4. anchorloop 的 Delegation 段 | 保留在 anchorloop，`coordinating` 指過去 | 技能內文（已照做） |
+| 5. Approval、Escalation route 名稱 | 與 `integrating` 共用，一行綁兩個技能 | `references/seams.md`（已照做）；sb 的 Approval 行改寫成也涵蓋規劃決定 |
+| 6. planner 的入口 | `coordinating`，寫完 §1–§3 就以計畫作為報告停下 | 技能 §4 的對照表（已照做） |

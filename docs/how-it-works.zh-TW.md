@@ -1,4 +1,4 @@
-# anchorloop 擴充功能的運作方式 <!-- source: docs/how-it-works.md @ 000a570 -->
+# anchorloop 擴充功能的運作方式 <!-- source: docs/how-it-works.md @ a0419d9 -->
 
 [README](../README.zh-TW.md) 背後的完整行為。skill 告訴 agent 怎麼工作；下面兩個 pi extension 只在程式碼裡抓便宜就抓得到的事，兩者都不會多開一輪，也不註冊工具。
 
@@ -37,6 +37,7 @@ anchorloop: no passing run of `pytest -q` after the last change under #3.
 提醒過後，那一行列到的每個範圍裡的每次變更都算已提醒，之後在該範圍的變更也算，直到它的檢查有通過的執行或紀錄為止；範圍裡還有未提醒的變更時才該提醒。對以指令 anchor 判斷的 todo（不論是它自己的還是 session 的），清單裡那個 todo 本身有變動時，它的變更又算未提醒；其他 todo 的變動不會。這是刻意與 3.6.0 不同的地方：3.6.0 只要 todo 清單一變動就再提醒一次，改成每一段連續變更提醒一次就不會一直重複，而 3.6.0 在沒有帳本時本來就是每個 session 只提醒一次。branch 上沒有 `todo/v1` 快照時，一行提醒管到 session 結束，與 3.6.0 相同。
 檢查仍缺就標為完成的 todo，在完成時再提醒一次，之後不再提醒；從清單刪除或清空的 todo 不再被點名，它的變更改以 session 的變更判斷，每次變更各自保留是否已被提醒過；文句式的 anchor 每一段連續變更只提醒一次。
 變更所屬的 todo 在等待時，守門也不提醒，也就是該 todo 尚未完成，且設了 `metadata.waitsOn`，或 `metadata.until` 的時間還沒到（即 pi-todo-ledger 的 `waitsOn`、`until` 欄位；`until` 須是以 `T` 連接、日期真實存在的 ISO 日期或日期時間，也就是帳本與 straw-boss 接受的格式）；session 的變更，則在每個進行中的 todo 都在等待時不提醒，但最後一次變更之後有 todo 被標為完成時仍會提醒。
+以 `coordinating` skill 預設的計畫紀錄寫下的計畫，用的正是守門讀的欄位：每項任務的 `anchor`，以及寫在 `metadata.waitsOn` 或 `metadata.until` 的等待；計畫交給子代理的任務，要等帳本把子代理的執行綁到它身上（`metadata.herdr`），才算子代理的。
 
 若已安裝 pi-todo-ledger，守門也會在 todo 自己的 `anchor` 通過後指出 todo 編號，請 agent 用 `todo update` 補記尚未登錄的執行：每次執行各佔一筆 `evidence`，填入 `command`、`result: "pass"`，若知道當時的版本則一併填入 `sha`。
 守門從 branch 上的 `todo/v1` 快照辨認 todo；檢查是否通過，看的是 bash 執行結果，不是帳本。
