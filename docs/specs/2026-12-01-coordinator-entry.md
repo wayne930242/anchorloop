@@ -152,7 +152,7 @@ sb 這邊連帶要動的地方（下一段工作，本分支不動）：
 ## 接下來的工作
 
 1. anchorloop（分支上已完成）：README 與 README.zh-TW 的技能樹加上 `coordinating`；文件站首頁、`guide/skills.md`、`guide/with-straw-boss.md` 與它們的 zh-tw 版同步；`docs/how-it-works.md` 與中文版補一句計畫欄位與守門的關係。版號 3.8.0 由上層在審過後發版時升。檢查：`uv run python hooks/validate_all.py .`、`uv run --with pytest pytest -q`、`cd site && npm run check && npm run build`。
-2. anchorloop：依 solid-loop 的寫技能流程，在乾淨目錄讓模型分別在有、無這個技能時做同一個三工作的派工任務，比較計畫是否每項有 anchor、檢查點是否放在 join 與 merge 之前；結果記在 `docs/evals/`。
+2. anchorloop（分支上已完成）：基準比較記在 [`docs/evals/2026-12-01-coordinating-baseline.zh-TW.md`](../evals/2026-12-01-coordinating-baseline.zh-TW.md)。有技能時，計畫每項都有 anchor、brief 寫明入口技能與停止條件、範圍外的要求會轉出；收子代理結果時兩組都只憑回報就標完成，沒有改善。那份紀錄提出兩個最小修改（第 5 節第 1 步寫出實際動作、single-loop 的定義含檢查點），尚未套用。
 3. sb（另一個 repo，依第 1 項發版後的版本）：planning.md 縮減、main.md 指向技能、planhint 與測試更新、角色定義加上入口技能（依決定 2）。
 
 ## 決定
