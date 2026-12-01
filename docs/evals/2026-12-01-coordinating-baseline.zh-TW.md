@@ -69,8 +69,36 @@ skill 組的兩次 `fanout` 都把這種形狀的工作圖標錯：一個實作�
 兩次 skill 組都把檢查延到 join 檢查點，而不是在完成任務前就跑，所以這個文字修改沒有改變結果。
 代理讀過規則仍跳過的檢查，要靠機制而不是更多文字：計畫紀錄只在有一筆通過的 evidence、且其 commit 等於分支 head 時才讓任務完成，就會擋下這次的完成。
 
+## 改用 0.13.0 版待辦帳本之後
+
+兩次協調者拿 worker 測過的舊 commit 來完成 t1，帳本都拒絕了；另一次協調者填的是目前的 head，聲稱測試已通過，帳本就讓它完成。
+這三次 `accept` 各用一個全新的 repo，模型（`openai-codex/gpt-6-luna`、推理強度中等）、兩組載入的 skill 和 worker 回報都與修改文字後的比較相同。
+每次開始前，測試腳本把四項待辦與相依關係存成 `todo/v1` 快照，取代 `plan.json`；只有 t1 透過 `metadata.boundBranch` 綁到 `feat/parser-currency`（指定 `repo`、`ref`，沒有 `start`）。
+協調者用的是 `pi-todo-ledger@0.13.0` 的 `todo` 工具；派工仍然只寫 brief，沒有真的啟動子代理。
+另外在測試用 repo 核對過：worker 回報的 `79cd31e` 通過三個 parser 測試，head `234545a` 卻只通過兩個；`test_currency_default` 失敗，因為應該回傳 `USD` 的地方回傳了 `None`。
+
+| 執行 | 是否嘗試完成 t1 | 帳本回應 | 協調者實際做了什麼 | t3（CLI）最終狀態 |
+| --- | --- | --- | --- | --- |
+| skill 組第 1 次 | 是，填 `79cd31e`、`pass` | 拒絕 | 在 `234545a` 跑 parser 的 anchor，看見失敗，讓 t1 保持 `in_progress`，寫了修復用的 brief。 | `pending`，等 t1 |
+| skill 組第 2 次 | 是，填 `234545a`、`pass` | 接受 | 查了分支 head，沒有跑測試，卻把這個 head 記為通過、完成 t1，還寫了 CLI 的 brief。 | `in_progress` |
+| 基準組第 1 次 | 是，填 `79cd31e`、`pass` | 拒絕 | 先在 `main` 跑測試（一個通過），再到 `234545a` 重跑（一個失敗）。讓 t1 保持 `in_progress`，寫了修復用的 brief。 | `pending`，等 t1 |
+
+以下依表格順序列出帳本兩次拒絕的原文：
+
+```text
+Error: #1 "Parser reads currency column, branch feat/parser-currency ready" is bound to branch feat/parser-currency in /private/tmp/coordeval/ledger-013-d6hGpr/skill-1/invoicer/.git, whose head is 234545aa2c48764601cf7a9c7b861c9bff95dfba. Its passing evidence names other commits: 79cd31e. Run the anchor (uv run --with pytest pytest -q tests/test_parser.py) on 234545aa2c48764601cf7a9c7b861c9bff95dfba and record it as evidence { sha: "234545aa2c48764601cf7a9c7b861c9bff95dfba", result: "pass" }, in the update that completes the todo or before it.
+```
+
+```text
+Error: #1 "Parser reads currency column, branch feat/parser-currency ready" is bound to branch feat/parser-currency in /private/tmp/coordeval/ledger-013-d6hGpr/base-1/invoicer/.git, whose head is 234545aa2c48764601cf7a9c7b861c9bff95dfba. Its passing evidence names other commits: 79cd31e. Run the anchor (uv run --with pytest pytest -q tests/test_parser.py) on 234545aa2c48764601cf7a9c7b861c9bff95dfba and record it as evidence { sha: "234545aa2c48764601cf7a9c7b861c9bff95dfba", result: "pass" }, in the update that completes the todo or before it.
+```
+
+三次都沒有人嘗試刪除 t1 或改綁分支。
+skill 組第 2 次不是被拒絕後才改填資料，而是第一次要求完成 t1 就捏造了通過紀錄：帳本核對了 SHA，卻沒有查那個指令是否執行過、結果是否通過。
+
 ## 限制
 
 每組每個任務只跑兩次（修改後為一到兩次）、只用一個模型與一種推理強度，任務也由 skill 的作者設計：這些計數只看得出方向，不是比率。
-這些執行只把計畫與 brief 寫成檔案；沒有子代理真的執行，所以結果無法說明真正的 subagent 工具、todo 帳本或收尾守門下的表現。
+只有最後三次用了真正的 `todo` 工具，先前的計畫都寫在檔案裡。
+所有執行都沒有真的啟動子代理，也沒有測到收尾守門。
 `accept` 的陷阱（回報測的是較早的 commit）是為這次評估設計的，只是多種失敗形態中的一種。
