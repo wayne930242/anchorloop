@@ -13,9 +13,9 @@ description: 審過的 branch 怎麼併成一班列車進入共用 branch、列�
 
 ```mermaid
 flowchart TD
-  slip["車廂單<br/>review、輕量檢查、<br/>auth 內有核准者原話"] --> recv["receive-car<br/>owner 逐項檢查每個主張"]
+  slip["車廂單<br/>review、輕量檢查、<br/>風險申報、auth 內有核准者原話"] --> recv["receive-car<br/>owner 逐項檢查每個主張"]
   recv -->|"欄位缺漏或不實"| back["退回作者"]
-  recv --> depart["發車<br/>maxCars、maxWaitMin、Load 允許、<br/>pipeline 不是紅的"]
+  recv --> depart["發車<br/>車道空出、Load 允許、<br/>pipeline 不是紅的"]
   depart --> assemble["組裝 train/code<br/>逐節 merge --no-ff，<br/>再跑 Train assembly"]
   assemble --> review["對組裝結果做<br/>全新 context 的 review"]
   review --> gates["完整 gate，每班只跑一次"]
@@ -30,11 +30,11 @@ flowchart TD
 <details>
 <summary>每個方塊背後的步驟</summary>
 
-- **車廂單。** 車廂要附完整的單才能進來：票號、branch、head SHA、review 結論、輕量檢查、migration、車道、部署目標、`departs` 那一行、驗收證據，以及 `auth` 裡核准者的原話。缺一個欄位就退回。不論走哪個車道，純測試修正的協調者讀完整份改動、記下相關測試修正前失敗與修正後通過的結果，就能送車。改動限於只供測試使用的檔案，各項斷言維持原來的檢驗內容與強度。
-- **發車。** 列車在達到 `maxCars`（預設 4）、最舊的車廂等滿 `maxWaitMin`（預設 60），或等待中的協調者都到齊時出發，前提是每節車廂的 `departs` 那一行、專案的 `Load` 與該 branch 的 pipeline 都允許。
+- **車廂單。** 車廂要附完整的單才能進來：票號、branch、head SHA、review 結論、輕量檢查、migration、車道、部署目標、`departs` 那一行、驗收證據，以及 `auth` 裡核准者的原話。設有 `budget` 時，車廂單還要附上工人對該 head 的 `risk:` 申報。審查後若有新 commit，協調者須補申報，並寫明功能擴大之處。整合員核對申報，不替車廂評級；重搭的車廂調高一級，記在列車紀錄。不論走哪個車道，純測試修正的協調者讀完整份改動、記下相關測試修正前失敗與修正後通過的結果，就能送車。改動限於只供測試使用的檔案，各項斷言維持原來的檢驗內容與強度。
+- **發車。** 同一 app 的車道空出就發車，仍須符合每節車廂的 `departs`、`Load`，且 pipeline 不是紅燈。`maxWaitMin` 設為 0 時，只有一節也能立刻發車。先從就緒車廂取到 `minCars`（預設 4），再依 `budget` 加掛（輕 1 點、中 2 點、重 4 點）；沒設預算時按 `maxCars` 計數。重車超過 `maxHeavy` 時，只有換成後到的非重車仍能湊足下限，才換車。
 - **組裝。** 在本機 `train/<code>` 上從最新的 base 出發，依到達順序逐節 `--no-ff` merge。單純的衝突自己解決並記錄；語意衝突退回給較晚的那一節。
-- **Review 與 gate。** 全新 context 的 reviewer 對照 base 閱讀組裝結果，找車廂之間的交互作用、衝突解法與 migration 順序。純測試修正若以 `review: author's read (test-only)` 送車，審查員也會讀該車廂的完整改動，不符純測試條件就退回。接著每班只跑一次 `Full gates`。紅燈就丟掉肇事的車廂，用其餘的重新組裝。
-- **合併。** gate 全綠之後才 push `pre-dev/<code>`。head 每次改變，舊 head 的步驟全部作廢，gate 只重跑涵蓋自上次綠燈以來 diff 的部分。
+- **Review 與 gate。** 審查車廂之間的交互作用、衝突解法與 migration 順序。扣除測試和產生檔後，約 2,000 行以內交給一位新審查員；超過就按共用檔案或模組分組，再加一位審查共用介面。所有人都讀同一個 head。純測試修正若以 `review: author's read (test-only)` 送車，審查員也會讀該車廂的完整改動，不符純測試條件就退回。接著每班只跑一次 `Full gates`。亮紅燈時，以車廂數的 log₂ 向上取整作為二分排查的輪數上限，找出肇事車廂後用其餘的重新組裝。
+- **合併。** gate 全綠之後才 push `pre-dev/<code>`。前一班合併或部署時，下一班可以先組裝、先審查。前一班合併進 base 後，從新 base 重切；沒出現新衝突就只審差異，並在重切後的 head 跑 `Full gates`。等前一班的 `Deploy verify` 通過才合併。
 - **急件車廂。** 核准者明說「先上」、上線目標的 P0 修正，以及修復整合 branch 紅燈的 fix-forward 車廂，都可以插隊。急件仍須經過審查與檢查。
 
 </details>
@@ -63,7 +63,7 @@ job 綠燈、請求被接受，或 monitor 結束，都不算完成。
 
 ## host 或專案要綁定什麼
 
-`integrating` 與 `deploying` 留了七個空位，稱為 seam，由 host 或專案決定由誰、在哪裡、怎麼做。
+`integrating` 與 `deploying` 留了八個空位，稱為 seam，由 host 或專案決定由誰、在哪裡、怎麼做。
 沒綁定的 seam 用預設：session 自己當 batch owner 與記錄者，合併到共用 branch 或部署到未標 `auto` 的目標前，先問使用者。
 
 | Seam | 決定什麼 |
@@ -74,6 +74,7 @@ job 綠燈、請求被接受，或 monitor 結束，都不算完成。
 | Record | 帳本放在哪裡。 |
 | Escalation route | `blocked`、`idle` 與部署公告送到哪裡。 |
 | Settings | 整合 branch、階段、目標與門檻。 |
+| Risk rating | 專案 skill 可提供評級參考指令與各級對應的路徑。 |
 | Step runner | 步驟怎麼記錄，以及執行指令的步驟怎麼啟動與回報。 |
 
 host 在 session 指令裡用一段 `## Seam bindings` 綁定它們，每個 seam 一行；專案的指令也可以放一段，同一個 seam 以 session 的那一行為準。
@@ -99,7 +100,7 @@ host 在 session 指令裡用一段 `## Seam bindings` 綁定它們，每個 sea
 | `Urgent lane` | 選用：車廂什麼時候可以插隊。 |
 | `Load` | 選用：專案的鎖名稱與負載門檻。 |
 
-設定的 key 有 `base`、`stages`（`merge` 在前，之後可加 `deploy`）、`accept`、`targets`（各為 `auto` 或 `strict`）、`maxCars`、`maxWaitMin` 與 `skill`。
+設定的 key 有 `base`、`stages`（`merge` 在前，之後可加 `deploy`）、`accept`、`targets`（各為 `auto` 或 `strict`）、`minCars`、`budget`、`maxHeavy`、`maxCars`、`maxWaitMin`、`maxTrains` 與 `skill`。
 
 </details>
 

@@ -44,7 +44,7 @@ Anchor kinds:
 
 ## 3. Place checkpoints
 
-Give each checkpoint that anchorloop's Delegation and Review require its own task, dependent on its contributors, with an anchor that runs on the joined tree. Where the project batches merges into a train, the handoff checkpoint is the car slip, and [integrating](../integrating/SKILL.md) is its procedure.
+Give each checkpoint that anchorloop's Delegation and Review require its own task, dependent on its contributors, with an anchor that runs on the joined tree. Where the project batches merges into a train, the handoff checkpoint is the car slip: carry the worker's final-head risk declaration and re-declare after review commits ([receive-car](../integrating/playbooks/receive-car.md)).
 
 ## 4. Brief and start
 

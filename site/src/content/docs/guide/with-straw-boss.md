@@ -85,7 +85,7 @@ sequenceDiagram
 <details>
 <summary>The steps on each side</summary>
 
-- The coordinator builds the slip as `receive-car` step 1 describes (a review with no P0 or P1, behaviour tests for its change, the project skill's `Light checks`, the acceptance the app requires) and sends it with `call_tower` `why: shared`, then waits for sb's car notice.
+- The coordinator builds the slip as `receive-car` step 1 describes (a review with no P0 or P1, the worker's final-head risk declaration, behaviour tests for its change, the project skill's `Light checks`, the acceptance the app requires) and sends it with `call_tower` `why: shared`, then waits for sb's car notice.
 - The tower forwards the slip to the project's one integrator, opening it when none runs.
 - The integrator checks every claim at receipt (`train check`, and `auth` covering every `strict` target) and sets each car's fate with `train_car`; the sb server sends the notice.
 - The train runs `integrating`'s `Train assembly`, review, `Full gates`, `Merge`, and `Post-merge`, then `deploying` where the stages say so. It never waits on a person.
@@ -95,7 +95,7 @@ sequenceDiagram
 
 ## What pi-straw-boss binds
 
-`integrating` and `deploying` leave seven seams open, and pi-straw-boss binds all seven in its prompts.
+pi-straw-boss binds the following seams in its prompts. The project skill supplies any advisory risk rating command and tier paths.
 Where a project binds none, anchorloop's default applies: the session is its own owner and asks the user.
 
 | Seam | pi-straw-boss binding |
@@ -105,7 +105,7 @@ Where a project binds none, anchorloop's default applies: the session is its own
 | Approval | The boss. The sender quotes the boss's words in `auth`, and the integrator groups cars by the `strict` targets their `auth` covers. |
 | Record | `trains/<project>/<app>.json` (the integrator's index) and one file per train, under sb's state directory. |
 | Escalation route | `call_tower`: `blocked`, `idle` as `milestone`, and a deploy the integrator starts itself as `shared` naming the target. |
-| Settings | The `integration` field of `apps.json`: `base`, `skill`, `stages`, `targets`, `accept`, `maxCars`, `maxWaitMin`, `maxTrains`. |
+| Settings | The `integration` field of `apps.json`: `base`, `skill`, `stages`, `targets`, `accept`, `minCars`, `budget`, `maxHeavy`, `maxCars`, `maxWaitMin`, `maxTrains`. |
 | Step runner | Every step is a todo with `metadata.sb`; a step that runs a command runs as a `MonitorCreate` that sb wraps. |
 
 <details>

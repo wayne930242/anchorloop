@@ -85,7 +85,7 @@ sequenceDiagram
 <details>
 <summary>雙方的步驟</summary>
 
-- 協調者依 `receive-car` 第 1 步建立車廂單（沒有 P0 或 P1 的 review、針對該改動的行為測試、專案 skill 的 `Light checks`、app 要求的驗收），用 `call_tower` `why: shared` 送出，然後等 sb 的車廂通知。
+- 協調者依 `receive-car` 第 1 步建立車廂單（沒有 P0 或 P1 的 review、工人對最終 head 的風險申報、針對該改動的行為測試、專案 skill 的 `Light checks`、app 要求的驗收），用 `call_tower` `why: shared` 送出，然後等 sb 的車廂通知。
 - 塔台把車廂單轉送給專案唯一的整合員，沒有整合員在跑時就開一個。
 - 整合員在收件時檢查每個主張（`train check`，以及 `auth` 涵蓋每個 `strict` 目標），並用 `train_car` 設定每節車廂的下場；通知由 sb server 送出。
 - 列車跑 `integrating` 的 `Train assembly`、review、`Full gates`、`Merge` 與 `Post-merge`，stages 有寫的話再跑 `deploying`。它從不等人。
@@ -95,7 +95,7 @@ sequenceDiagram
 
 ## pi-straw-boss 綁定什麼
 
-`integrating` 與 `deploying` 留了七個 seam，pi-straw-boss 在它的 prompt 裡把七個都綁定了。
+pi-straw-boss 在 prompt 裡綁定下列 seam。評級參考指令和各級對應的路徑由專案 skill 提供。
 專案什麼都沒綁時，用 anchorloop 的預設：session 自己當 owner，並詢問使用者。
 
 | Seam | pi-straw-boss 的綁定 |
@@ -105,7 +105,7 @@ sequenceDiagram
 | Approval | boss。寄件者把 boss 的話引述在 `auth`，整合員依 `auth` 涵蓋的 `strict` 目標替車廂分組。 |
 | Record | sb 狀態目錄下的 `trains/<project>/<app>.json`（整合員的索引），以及每班列車一個檔案。 |
 | Escalation route | `call_tower`：`blocked`、當作 `milestone` 的 `idle`，以及整合員自己啟動的部署，用 `shared` 並指名目標。 |
-| Settings | `apps.json` 的 `integration` 欄位：`base`、`skill`、`stages`、`targets`、`accept`、`maxCars`、`maxWaitMin`、`maxTrains`。 |
+| Settings | `apps.json` 的 `integration` 欄位：`base`、`skill`、`stages`、`targets`、`accept`、`minCars`、`budget`、`maxHeavy`、`maxCars`、`maxWaitMin`、`maxTrains`。 |
 | Step runner | 每個步驟是帶 `metadata.sb` 的 todo；執行指令的步驟以 sb 包起來的 `MonitorCreate` 執行。 |
 
 <details>
