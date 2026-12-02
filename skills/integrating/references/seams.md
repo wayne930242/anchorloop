@@ -47,9 +47,10 @@ Read the block before the first step. When both hold a block, the session's line
 - `stages`: ordered; `merge` is first and always present, then optionally `deploy`. There is no `uat` stage: acceptance happens before handoff. A `stages` that still lists `uat` (bindings before 2.11.0) is a configuration error: the train does not depart and reports `blocked`, asking the project to move it into `accept` and rename the project skill's `## UAT` to `## Acceptance`.
 - `accept`: the acceptance kinds a car must show evidence of at receipt, such as `e2e` or `uat`; empty means none. Each car's author runs them on its own branch with the approver's nod.
 - `targets`: each deploy target to `auto` or `strict`. `auto` takes every train with no per-car approval, since the setting is the approver's standing word; only the approver sets it, and an `auto` entry is added or widened only with their words quoted in the commit message. `strict`, the default for an unlisted target, takes only cars whose `auth` names it.
-- `minCars`: the train floor (default 4).
-- `budget`: points limit beyond the floor; when set, every slip carries `risk:`. When omitted, use the `maxCars` count rule (default 4).
-- `maxHeavy`: heavy-car limit (default 1), subject to the floor swap in [train](../playbooks/train.md).
+- `maxCars`: hard ceiling; defaults to 4 without `budget` and 32 with it.
+- `budget`: points limit beyond the floor; when set, every slip carries `risk:`. When omitted, size by `maxCars` alone.
+- `minCars`: the floor for a budgeted train (default 4), within `maxCars`.
+- `maxHeavy`: heavy-car limit for a budgeted train (default 1), subject to the floor swap in [train](../playbooks/train.md).
 - `maxWaitMin`: departure wait limit (default 60 minutes); 0 allows immediate departure when the lane is free.
 - `maxTrains`: project-wide cap on active trains, when supplied.
 - `skill`: the name of the project skill.
