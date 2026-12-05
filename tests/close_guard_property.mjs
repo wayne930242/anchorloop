@@ -12,7 +12,8 @@
 // or counted row came after the edit and passed; a prose anchor, or none, when the latest row the scope counts did.
 // Accepted divergence from 3.6.0: a change made later in a stretch a notice already covers is named by that notice, so a change to
 // another todo does not bring the line back (3.6.0 repeats it on any todo list change), as without the ledger 3.6.0 itself gives one
-// line per session. Sessions with no todo and no report write give 3.6.0's lines exactly.
+// line per session. Sessions with no todo and no report write give 3.6.0's lines exactly. Every session starts the loop by reading an
+// anchorloop SKILL.md first: before that, the new guard judges no change outside a todo, which 3.6.0 always did.
 //
 // Usage: node tests/close_guard_property.mjs <new guard> <3.6.0 guard> <cwd> <sequences> <first seed>; prints a JSON summary.
 const [newPath, oldPath, cwd, count, first] = process.argv.slice(2);
@@ -45,7 +46,7 @@ function session(seed) {
 	};
 	const snap = () => ({ type: "custom", id: id(), customType: "todo/v1", data: { v: 1, tasks: structuredClone(tasks), nextId } });
 	const todo = (args) => call("todo", args, true, [snap()]);
-	const events = [];
+	const events = [{ entries: call("read", { path: "skills/anchorloop/SKILL.md" }), settle: false }];
 	for (let i = 0; i < length; i++) {
 		const kind = pick(standalone ? ["edit", "edit", "run", "run", "anchor"] : LEDGER_KINDS), t = pick(tasks.filter(x => x.status !== "deleted"));
 		let entries;

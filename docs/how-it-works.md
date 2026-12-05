@@ -26,7 +26,7 @@ Each change belongs to the todos in progress when it was made, only the anchored
 A run of a check is a `bash` call, or a monitor started with `MonitorCreate` once its outcome arrives, whose command contains the check's text, with runs of spaces collapsed, so `uv run pytest -q tests/` counts for `pytest -q`.
 A run passes when its exit code is 0; each `evidence` row a `todo` call records counts as a run of each check its `command` contains, passing or failing by its `result`, and the latest run or row of a check wins. A todo counts the rows recorded on it, the session every row; a row with a `ref` of `child:<id>`, or one recorded on a child's todo, covers no change of the parent.
 
-The guard speaks when a todo or the session holds a change and either it has no anchor and no passing evidence since, or some check's latest run came before its last change or failed, or its prose anchor has no passing evidence since.
+The guard speaks when a todo or the session holds a change and either it has no anchor and no passing evidence since, or some check's latest run came before its last change or failed, or its prose anchor has no passing evidence since. Changes outside any todo count only once the session started the loop: it read the `SKILL.md` of an anchorloop skill, stated an anchor, or holds a todo with one; a session that never did, such as one prose edit, gets no line for them.
 The line names the checks still missing and their todo, for example:
 
 ```text

@@ -26,7 +26,7 @@ anchor 裡每個反引號包住的指令都是一項檢查；沒有反引號的 
 一次檢查的執行，是指令內容包含該檢查文字的 `bash` 呼叫，或以 `MonitorCreate` 啟動、結果已送回的 monitor（連續空白視為一個），所以 `uv run pytest -q tests/` 也算 `pytest -q` 的執行。
 結束代碼為 0 的執行才算通過；`todo` 呼叫記下的每一筆 `evidence`，都算作其 `command` 所含每項檢查的一次執行，依 `result` 算通過或失敗，而一項檢查以最晚的執行或紀錄為準。todo 只計記在它身上的紀錄，session 計所有紀錄；`ref` 為 `child:<id>` 的紀錄，或記在子代理 todo 上的紀錄，都不能涵蓋父代理的變更。
 
-某個 todo 或 session 有變更，而且它沒有 anchor、之後也沒記下通過的 evidence，或某項檢查最近一次執行早於它的最後一次變更或失敗，或它文句式的 anchor 之後沒有通過的 evidence 時，守門才會出聲。
+某個 todo 或 session 有變更，而且它沒有 anchor、之後也沒記下通過的 evidence，或某項檢查最近一次執行早於它的最後一次變更或失敗，或它文句式的 anchor 之後沒有通過的 evidence 時，守門才會出聲。不屬於任何 todo 的變更，要等 session 開始這個迴圈才算數：讀過某個 anchorloop skill 的 `SKILL.md`、說過 anchor，或有帶 anchor 的 todo；從沒這麼做的 session（例如只改一段文字）不會因此收到提醒。
 那一行會列出還缺的檢查和所屬的 todo，例如：
 
 ```text

@@ -1,12 +1,13 @@
 /**
  * The close guard's rules (pi/close-guard.ts): how an anchor's text becomes commands, which todo a change belongs to, which paths
  * are reports rather than changes, when a todo waits, how a scope's checks stand against its last change, and the notice's words.
- * `repoRoot` and
- * `readsAsProse` read the filesystem, `isReport` the home directory, `waits` the clock; the rest are pure.
+ * `repoRoot`,
+ * `readsAsProse` and `loopSkill` read the filesystem, `isReport` the home directory, `waits` the clock; the rest are pure.
  */
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export interface LedgerTask { id: number; uid?: string; subject: string; status: string; owner?: string; anchor?: string; evidence?: { ref?: unknown }[]; metadata?: { anchor?: string; waitsOn?: unknown; until?: unknown; herdr?: unknown; sb?: { spec?: { check?: { run?: unknown } } } } }
 /** A run of a command, or an evidence row (with the todo it was recorded on, and whether a child reported it), at its position on the branch. */
@@ -90,6 +91,16 @@ const ahead = (s: unknown) => typeof s === "string" && ISO.test(s) && new Date(D
 /** An open todo held up on something (pi-todo-ledger's wait mark): a named party, or an `until` still ahead. */
 export const waits = ({ status, metadata: m } = {} as LedgerTask) => (status === "pending" || status === "in_progress") && (typeof m?.waitsOn === "string" && !!m.waitsOn.trim() || ahead(m?.until));
 
+/** This package's skill names, read once from its `skills/` directory. */
+let skills: Set<string> | undefined;
+/** A path to the `SKILL.md` of one of this package's skills, wherever it is installed: reading one starts the loop. */
+export function loopSkill(path: string): boolean {
+	const name = /(?:^|[\\/])([\w-]+)[\\/]SKILL\.md$/.exec(path)?.[1];
+	if (!name) return false;
+	try { skills ??= new Set(readdirSync(fileURLToPath(new URL("../../skills/", import.meta.url)))); } catch { skills = new Set(["anchorloop"]); }
+	return skills.has(name);
+}
+
 export const isProse = (path: string) => /\.(?:md|markdown|txt|rst)$/i.test(path);
 /** PATH with the repository's own tool directories, where `uv run` and `npx` find their commands. */
 export const toolPath = (root: string) => [process.env.PATH ?? "", join(root, ".venv", "bin"), join(root, "node_modules", ".bin")].join(":");
@@ -124,7 +135,7 @@ export function judge(commands: readonly string[], runs: readonly Run[], rows: r
 
 /** What the guard reads of one scope: a todo, or the session's changes outside any todo. */
 export interface Verdict {
-	key: string; // `#<id>` for a todo, `session` for changes made with no todo in progress
+	key: string; // `#<id>` for a todo, `session` for changes made with no todo in progress; judged only once the loop started
 	task?: number;
 	change: string; // the id of the entry that recorded the scope's last change
 	seq: number;

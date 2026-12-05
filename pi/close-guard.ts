@@ -4,13 +4,14 @@
  *
  * Each change belongs to the todos in progress when it was made, else the session (support/close-guard-rules.ts); a deleted or
  * cleared todo's changes fall back to the session. A todo is judged by its own anchor, else the session's: the last labelled check
- * line in the brief or the agent's text, or, without ledger snapshots, a todo call's anchor. Each command needs its latest run or
- * evidence row after the scope's last change, passing; no row a child reported covers a parent's change. A notice holds its scope
+ * line in the brief or the agent's text, or, without ledger snapshots, a todo call's anchor. Changes outside a todo are judged only
+ * once the loop started: an anchorloop SKILL.md was read, an anchor was stated, or a todo held one. Each command needs its latest run
+ * or evidence row after the scope's last change, passing; no row a child reported covers a parent's change. A notice holds its scope
  * quiet until a change after a later pass, or a change to that todo's entry; a completed todo is named once at closing; a waiting
  * todo is not named. All is read from the session branch.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { anchorLine, callAnchor, changeScopes, childOwned, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, notice, repoRoot, type Run, squeeze, todoAnchor,
+import { anchorLine, callAnchor, changeScopes, childOwned, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, loopSkill, notice, repoRoot, type Run, squeeze, todoAnchor,
 	toolPath, trim, type Verdict, waits } from "./support/close-guard-rules.ts";
 
 export const NOTICE_TYPE = "anchorloop-close-guard";
@@ -35,7 +36,7 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 	const ownOf = (t: LedgerTask) => { const k = JSON.stringify([t.anchor, t.metadata?.anchor, t.metadata?.sb?.spec?.check?.run]); if (!anchors.has(k)) anchors.set(k, todoAnchor(t, bins)); return anchors.get(k); };
 	const calls = new Map<string, Part>(), monitors = new Map<string, string>();
 	const runs: Run[] = [], rows: Run[] = [], scopes = new Map<string, Scope>(), reminded = new Set<string>();
-	let tasks: LedgerTask[] = [], anchor: string[] | undefined, briefed = false, lastClose = -1;
+	let tasks: LedgerTask[] = [], anchor: string[] | undefined, briefed = false, lastClose = -1, started = false;
 	const taskOf = (s: Scope) => s.task === undefined ? undefined : tasks.find(t => t?.id === s.task);
 	const cover = (s: Scope, covered: boolean) => { for (const c of s.changes) c.named = covered; s.covered = covered; };
 	/** A deleted or cleared todo is no longer named; its changes, each with its own named state, become the session's. */
@@ -68,6 +69,7 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 		if (snapshot(entry)) {
 			const before = new Map(tasks.map(t => [t?.id, t]));
 			tasks = entry.data!.tasks!;
+			started ||= tasks.some(t => t && ownOf(t));
 			for (const t of tasks) {
 				const p = before.get(t?.id), s = scopes.get(`#${t?.id}`);
 				if (t?.status === "completed" && p && p.status !== "completed") lastClose = seq;
@@ -103,7 +105,8 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 			const ok = typeof code === "number" ? code === 0 : message.isError !== true;
 			const args = part.arguments;
 			const path = String(args?.path ?? "");
-			if ((part.name === "write" || part.name === "edit") && ok && !isReport(path, cwd, root)) {
+			if (part.name === "read" && ok && loopSkill(path)) started = true;
+			else if ((part.name === "write" || part.name === "edit") && ok && !isReport(path, cwd, root)) {
 				for (const task of changeScopes(tasks)) {
 					const key = task === undefined ? "session" : `#${task}`;
 					const s = scopes.get(key) ?? { task, changes: [], covered: false };
@@ -120,6 +123,8 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 		}
 	});
 	const doing = tasks.filter(t => t?.status === "in_progress");
+	// Without the loop started, the session's changes owe no anchor; a todo's are judged as before.
+	if (!started && anchor === undefined) scopes.delete("session");
 	return [...scopes].map(([key, s]) => {
 		const task = taskOf(s);
 		const last = s.changes.findLast(c => c.code) ?? s.changes.at(-1)!;

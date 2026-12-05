@@ -67,6 +67,11 @@ def edit(call_id: str, path: str = "src/app.py") -> list[dict]:
     return [call("edit", call_id, path=path), result("edit", call_id)]
 
 
+def loop(path: str = "/opt/pi/node_modules/pi-anchorloop/skills/coding/SKILL.md") -> list[dict]:
+    """Reading an anchorloop skill starts the loop, so the session's changes outside a todo owe an anchor."""
+    return [call("read", "l0", path=path), result("read", "l0")]
+
+
 def bash(call_id: str, command: str, ok: bool = True) -> list[dict]:
     return [call("bash", call_id, command=command), result("bash", call_id, is_error=not ok, text="" if ok else "Command exited with code 1")]
 
@@ -107,8 +112,21 @@ class TestCloseGuard(unittest.TestCase):
         self.assertIsNone(self.notice(branch))
 
     def test_an_edit_without_an_anchor_line_is_named(self):
-        notice = self.notice([say("Fixing it."), *edit("e1")])
+        notice = self.notice([*loop(), say("Fixing it."), *edit("e1")])
         self.assertIn("Anchor:", notice)
+
+    def test_a_session_that_never_started_the_loop_owes_no_anchor(self):
+        for path in ("src/app.py", "docs/post.md"):
+            with self.subTest(path=path):
+                self.assertIsNone(self.notice([user("Tighten this paragraph."), *edit("e1", path)]))
+        self.assertIsNone(self.notice([*loop("/home/me/.agents/skills/weihung-voice/SKILL.md"), *edit("e1")]), "another package's skill starts no loop")
+        self.assertIsNone(self.notice([*loop(), *edit("e1")][1:]), "a read call with no result starts no loop")
+        for path in ("/opt/pi/node_modules/pi-anchorloop/skills/anchorloop/SKILL.md", "C:\\pi\\skills\\writing\\SKILL.md"):
+            with self.subTest(path=path):
+                self.assertIn("Anchor:", self.notice([*loop(path), *edit("e1", "docs/post.md")]))
+        task = {"id": 1, "subject": "fix", "status": "in_progress"}
+        self.assertIn("under #1", self.notice([todos(task), *edit("e1")]), "a todo's changes are judged as before")
+        self.assertIn("Anchor:", self.notice([todos({**task, "status": "pending", "anchor": "make check"}), *edit("e1")]), "a todo with an anchor starts the loop")
 
     def test_a_passing_anchor_run_after_the_last_edit_is_quiet(self):
         branch = [say("Plan.\nAnchor: `pytest -q tests/test_app.py`"), *edit("e1"), *bash("b1", "uv run  pytest -q tests/test_app.py")]
@@ -275,7 +293,7 @@ class TestCloseGuard(unittest.TestCase):
                 self.assertIn("`make check`", self.notice(branch))
                 self.assertIsNone(self.notice([*branch, *bash("b1", "make check")]))
         later = [user("Fix it."), user("Anchor: `make check`"), *edit("e1")]
-        self.assertIn("Anchor:", self.notice(later))
+        self.assertIn("Anchor:", self.notice([*loop(), *later]))
 
     def test_an_sb_check_spec_counts_as_the_anchor(self):
         spec = {"sb": {"spec": {"check": {"run": "make check"}}}}
@@ -306,7 +324,7 @@ class TestCloseGuard(unittest.TestCase):
         self.assertIn("`make check`", self.notice([say("Anchor: `make check`"), *edit("e1", "docs/guide.md")]))
 
     def test_it_still_fires_when_nothing_was_stated(self):
-        self.assertIn("Anchor:", self.notice([user("Fix the parser."), say("Done: the parser is fixed."), *edit("e1"), *bash("b1", "make check")]))
+        self.assertIn("Anchor:", self.notice([user("Fix the parser."), *loop(), say("Done: the parser is fixed."), *edit("e1"), *bash("b1", "make check")]))
 
     def test_it_still_fires_when_the_anchor_failed_after_the_last_change(self):
         record = [call("todo", "t2", action="update", id=1, evidence=[{"command": "make check", "result": "pass"}]), result("todo", "t2")]
@@ -318,9 +336,9 @@ class TestCloseGuard(unittest.TestCase):
         for line in ("Summary.\nVerification: not run yet.", "**Checks:** reviewed the diff by eye", "檢查：稍後再跑"):
             with self.subTest(line=line):
                 self.assertIn("`pytest -q`", self.notice([say("Anchor: `pytest -q`"), *edit("e1"), say(line)]))
-        self.assertIn("Anchor:", self.notice([user("Fix the bug.\nVerify: the user confirms in the browser"), *edit("e1")]))
+        self.assertIn("Anchor:", self.notice([user("Fix the bug.\nVerify: the user confirms in the browser"), *loop(), *edit("e1")]))
         spec = {"sb": {"spec": {"check": {"run": 3}}}}
-        self.assertIn("Anchor:", self.notice([call("todo", "t1", action="create", subject="x", metadata=spec), result("todo", "t1"), *edit("e1")]))
+        self.assertIn("Anchor:", self.notice([*loop(), call("todo", "t1", action="create", subject="x", metadata=spec), result("todo", "t1"), *edit("e1")]))
 
     def test_evidence_for_another_command_does_not_pass_the_anchor(self):
         record = [call("todo", "t2", action="update", id=1, evidence=[{"command": "ls", "result": "pass"}]), result("todo", "t2")]
@@ -340,12 +358,12 @@ class TestCloseGuard(unittest.TestCase):
     def test_a_standalone_edit_without_a_check_is_named_once(self):
         for brief, expected in (("Fix the parser.\nAnchor: `pytest -q`", "`pytest -q`"), ("Fix the parser.", "Anchor:")):
             with self.subTest(brief=brief):
-                branch, line = self.deliver([user(brief), *edit("e1"), *bash("b1", "git diff")])
+                branch, line = self.deliver([user(brief), *loop(), *edit("e1"), *bash("b1", "git diff")])
                 self.assertIn(expected, line)
                 self.assertIsNone(self.deliver([*branch, *edit("e2"), *bash("b2", "git status")])[1])
 
     def test_a_dispatch_main_is_not_judged_for_old_or_child_work(self):
-        branch, line = self.deliver([user("You coordinate the box."), *edit("e1", "/Users/me/Downloads/cleanup-branches.sh"),
+        branch, line = self.deliver([user("You coordinate the box."), *loop(), *edit("e1", "/Users/me/Downloads/cleanup-branches.sh"),
                                      *bash("b1", "sh -n ~/Downloads/cleanup-branches.sh")])
         self.assertIn("Anchor:", line, "the session's own unchecked edit is named once")
         herdr = {"herdr": {"name": "sb-fix", "runs": [{"name": "sb-fix", "id": "r1"}]}}
@@ -379,7 +397,7 @@ class TestCloseGuard(unittest.TestCase):
         self.assertIn("`make check`", self.notice([*anchored, *record("t1", "pass"), *record("t2", "fail")]))
         self.assertIn("`make check`", self.notice([*anchored, *record("t1", "pass", "fail")]))
         self.assertIsNone(self.notice([*anchored, *record("t1", "fail"), *record("t2", "pass")]))
-        self.assertIn("Anchor:", self.notice([say("Fixing it."), *edit("e1"), *record("t1", "pass"), *record("t2", "fail")]))
+        self.assertIn("Anchor:", self.notice([*loop(), say("Fixing it."), *edit("e1"), *record("t1", "pass"), *record("t2", "fail")]))
 
     def test_a_prose_anchor_asks_once_for_evidence(self):
         task = {"id": 3, "subject": "design", "status": "in_progress", "anchor": "Design page is open for the boss, with a recommendation"}
@@ -444,7 +462,7 @@ class TestCloseGuard(unittest.TestCase):
     def test_env_a_no_ledger_and_no_todo_tool_behaves_as_3_6_0(self):
         for brief, expected in (("Fix the parser.\nAnchor: `pytest -q`", "`pytest -q`"), ("Fix the parser.", "Anchor:")):
             with self.subTest(brief=brief):
-                branch = [user(brief), *edit("e1"), *bash("b1", "git diff")]
+                branch = [user(brief), *loop(), *edit("e1"), *bash("b1", "git diff")]
                 out = self.settle(branch, ledger=False, todo=False)["result"]
                 self.assertIn(expected, self.line(out), "the parent's own unchecked code edit is named")
                 for later in (edit("e2"), [*bash("b2", "pytest -q"), *edit("e3")]):
