@@ -54,7 +54,9 @@ Start each child on its role's entry skill:
 
 | Role | Entry skill |
 |---|---|
-| worker | `coding` for code, `writing` for prose |
+| worker | `coding` |
+| writer, for prose (a `worker` where the host has no writer role) | `writing` |
+| reader, a fresh read of prose that reports and never edits | `inspecting` |
 | reviewer | `inspecting` |
 | scout | `investigating` |
 | child that coordinates | `coordinating` |

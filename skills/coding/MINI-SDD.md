@@ -10,7 +10,7 @@ Artifacts live in `docs/specs/YYYY-MM-DD-<slug>/`, each created when its step is
    | ... | ... | request, evidence, or decision link | grounded, confirmed, or open |
    ```
 
-2. **`spec.md`**: observable behavior and edge cases, compatibility constraints and non-goals, evidence links, and the anchor. Have a fresh-context subagent read it, restate the contract, and list each point it would have to guess; fold each guess in or add it as an `open` row. Then ask the user. Only the user's approving reply sets the header to approved; production source stays untouched while it is `proposed`.
+2. **`spec.md`**: observable behavior and edge cases, compatibility constraints and non-goals, evidence links, and the anchor. Have a fresh-context `reader` subagent read it, restate the contract, and list each point it would have to guess; fold each guess in or add it as an `open` row. Then ask the user. Only the user's approving reply sets the header to approved; production source stays untouched while it is `proposed`.
 
    ```markdown
    Status: proposed | approved
