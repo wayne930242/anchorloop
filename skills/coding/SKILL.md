@@ -9,7 +9,9 @@ Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md) with one of the
 
 ## Anchor
 
-Use the loop's command format to anchor on what the change touches: a one-line edit anchors on the tests that assert that file; a shared code path or a changed export anchors on its callers' tests and the repository's tree-wide checks (lint, config sweeps, ratchets, changelog checks); a behavior users see (config keys, output, notices, flags) anchors on a check of that output. A fix to a shared helper is checked on every consumer, since one left on the old behavior returns as the next bug.
+Every command anchor carries the project's fast tree-wide checks: the commands its instructions or project skill name as fast or light checks (`Light checks` in a merge-train project), else its type check and lint as CI runs them, scoped to the package the change sits in. They see what a file-scoped test cannot (an import cycle, a size budget, an unused export) in seconds; one that runs longer than a minute belongs to the checkpoint and is named in the reply.
+
+Use the loop's command format to anchor on what the change touches: a one-line edit anchors on the tests that assert that file; a shared code path or a changed export anchors on its callers' tests and the repository's ratchets, config sweeps, and changelog checks; a behavior users see (config keys, output, notices, flags) anchors on a check of that output. A fix to a shared helper is checked on every consumer, since one left on the old behavior returns as the next bug.
 
 When the project has no runnable way to drive the surface, building one (launch from an empty state, drive, evidence, cleanup) is the first change, and the reply lists each setup step a stand-in environment did that the target will not. When one change carries several fixes, give each fix a test case only it turns green, and check that reverting that fix alone turns its case red.
 

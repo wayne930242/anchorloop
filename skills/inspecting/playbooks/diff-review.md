@@ -23,9 +23,9 @@ Map each requirement to the diff and report missing or partial behavior, behavio
 
 ### Beyond the diff
 
-Read what the diff cannot show: serialized shapes (JSON, a DB column, a wire format) and the other-language readers of the same bytes, flags, timing and teardown order, and the pinned source of each dependency the change calls, because grep stops at callers. Keep the risks you confirmed and list those you checked and cleared apart.
+Check serialized shapes and their other-language readers, flags, timing, teardown, and pinned dependency source. Separate confirmed risks from cleared risks. Name each finding's class; when the brief, the commit history, or a ticket shows the class found before, mark it `repeat: <earlier finding or commit>`, and rate a repeat fixed without a class check P1.
 
-When a load-bearing scenario fails, run it on the base too. A failure present on both is recorded against the base and blocks only when the diff copies it or newly reaches it. When the base lacks the feature, check the behavior the diff adds, and judge a performance number by the [benchmark checklist](../../coding/references/benchmark-checklist.md).
+Run failed load-bearing scenarios on the base too. Report base failures separately; block only when the diff copies or newly reaches them. Test new behavior on the diff and judge performance by the [benchmark checklist](../../coding/references/benchmark-checklist.md).
 
 **Reply:** separate `Standards` and `Spec` verdicts with file/hunk evidence, and a finding count and worst issue within each axis, never one combined score, because success on one axis cannot mask failure on the other.
 
