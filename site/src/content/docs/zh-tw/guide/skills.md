@@ -13,7 +13,7 @@ anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
 ├─ answering        explain · compare
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
-├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model（+ Mini SDD）
+├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · property-check（+ Mini SDD）
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams）
 ├─ integrating      receive-car · train · urgent-car（+ seams）
 ├─ deploying        deploy · rollback
@@ -50,7 +50,7 @@ flowchart LR
 
 | Skill | Anchor | Playbook |
 | --- | --- | --- |
-| `coding` | 斷言被改動檔案的測試；共用程式路徑則擴大到它的呼叫者，以及整個 repo 的檢查。 | `bug-fix`、`feature`、`refactoring`、`perf`、`prototype`、`registered-flow`、`state-model` |
+| `coding` | 驗證改動檔案的測試，加上專案的快速全樹檢查。改到共用程式碼時，也驗證其呼叫端。 | `bug-fix`、`feature`、`refactoring`、`perf`、`prototype`、`registered-flow`、`state-model`、`property-check` |
 | `investigating` | 精確的問題與它的完成界線：已回答，或精確指出缺少的證據。 | `research`、`diagnose` |
 | `inspecting` | 範圍內每一項都有結論與證據。 | `diff-review`、`qa-release` |
 | `answering` | 每個重要主張都附出處與證據等級。 | `explain`、`compare` |

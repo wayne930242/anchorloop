@@ -31,7 +31,8 @@ When the user asks for a spec, or a user-owned trade-off, material ambiguity, or
 - [perf](playbooks/perf.md): a measured slowness to improve against a baseline.
 - [prototype](playbooks/prototype.md): disposable code that settles a design or behavior question.
 - [registered-flow](playbooks/registered-flow.md), beside the task's playbook: a change to the transitions of a record with a status or stage (order, request, ticket, job), registered in one definition that tests and a chart derive from.
-- [state-model](playbooks/state-model.md), offered at a design checkpoint and run on the user's yes: when a flow's design turns on how actors' retries, restarts, or timeouts interleave, or fixes, reviews, or new tickets keep turning up bugs in one flow, ask with the question tool whether to check it as a TLA+ model whose bug paths become red tests, at about two to three times the change's tokens; an unattended run lists the offer in its reply. A race one interleaving test can show stays with `bug-fix`.
+- [state-model](playbooks/state-model.md), offered at a design checkpoint and run on the user's yes: when a flow's design turns on how actors' retries, restarts, or timeouts interleave, or fixes, reviews, or new tickets keep turning up bugs in one flow, ask with the question tool whether to check it as a TLA+ model whose bug paths become red tests, at about two to three times the change's tokens; an unattended run lists the offer in its reply. A race one interleaving test can show stays with `bug-fix`; many interleavings on code whose rules are already agreed go to `property-check`.
+- [property-check](playbooks/property-check.md), beside the task's playbook: parsers, serializers, data-leak boundaries, and clock or shared-slot logic, checked over generated inputs or a seeded simulation.
 
 ## References
 

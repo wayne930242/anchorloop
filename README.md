@@ -29,7 +29,7 @@ anchorloop            loop card · playbooks: autonomous-run, pause, pickup
 ├─ answering        explain · compare
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
-├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model  (+ Mini SDD)
+├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · property-check  (+ Mini SDD)
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams)
 ├─ integrating      receive-car · train · urgent-car  (+ seams)
 ├─ deploying        deploy · rollback

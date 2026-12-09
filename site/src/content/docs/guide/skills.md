@@ -13,7 +13,7 @@ anchorloop            loop card · playbooks: autonomous-run, pause, pickup
 ├─ answering        explain · compare
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
-├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model  (+ Mini SDD)
+├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · property-check  (+ Mini SDD)
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams)
 ├─ integrating      receive-car · train · urgent-car  (+ seams)
 ├─ deploying        deploy · rollback
@@ -50,7 +50,7 @@ A playbook has an ownership line, numbered steps, and a `Reply:` line that sets 
 
 | Skill | Anchor | Playbooks |
 | --- | --- | --- |
-| `coding` | The tests that assert the touched files, widened to a shared code path's callers and the repository's tree-wide checks. | `bug-fix`, `feature`, `refactoring`, `perf`, `prototype`, `registered-flow`, `state-model` |
+| `coding` | The tests that assert the touched files and the project's fast tree-wide checks. Shared code changes also check their callers. | `bug-fix`, `feature`, `refactoring`, `perf`, `prototype`, `registered-flow`, `state-model`, `property-check` |
 | `investigating` | The exact question and its completion boundary: answered, or the missing evidence named precisely. | `research`, `diagnose` |
 | `inspecting` | Every scoped item has a verdict and its evidence. | `diff-review`, `qa-release` |
 | `answering` | Every material claim carries its source and evidence grade. | `explain`, `compare` |
