@@ -69,6 +69,8 @@ flowchart LR
 `registered-flow` playbook 把一筆紀錄的狀態轉移集中登記在一份定義裡：只有一個地方能寫狀態，流程圖與測試都從定義產生，定義以外的寫入會讓檢查失敗。
 `state-model` playbook 把規則取決於多個參與者的重試、重啟或逾時如何交錯的流程，當成 TLA+ 模型檢查，找到的 bug 路徑變成會失敗的測試；它要花改動本身兩到三倍的 token，所以 `coding` 在設計檢查點提出、使用者同意才跑。
 
+規則已談定時，用 `property-check` 產生測試輸入或執行可重播的帶種子模擬，驗證實際程式是否遵守規則。
+
 </details>
 
 <details>

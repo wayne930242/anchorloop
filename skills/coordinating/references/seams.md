@@ -2,7 +2,7 @@
 
 `coordinating` runs the same procedure under any host. It leaves six places open, called seams, where a host or a project decides who, where, or how. Each seam below says what its mechanism must do; an unbound seam takes its default.
 
-The `coordination-contract` metadata follows [integrating’s versioning rule](../../integrating/references/seams.md).
+The `coordination-contract` metadata follows [integrating's versioning rule](../../integrating/references/seams.md).
 
 ## Binding
 

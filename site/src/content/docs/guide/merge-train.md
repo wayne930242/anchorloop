@@ -107,5 +107,5 @@ Settings keys are `base`, `stages` (`merge` first, then optionally `deploy`), `a
 ## After the train
 
 When a car has no stage left, its coordinator is told: "landed in `<version>`, your commit is `<sha>`".
-When the car's tickets ride a work order, the order's current writer closes them after the merge (`ttt order close`), and the coordinator only confirms on the notice that they are closed. A ticket outside any order is closed by the coordinator. The todo panel and the board never close tickets.
+The coordinator closes the ticket under the project's instructions; the owner closes it only when the coordinator's session is gone.
 When the queue is empty and no stage runs, the owner escalates `idle` and the host closes it.

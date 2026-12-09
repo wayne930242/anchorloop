@@ -32,7 +32,7 @@ The measurement covers text that exceeds its container or the canvas, text boxes
 
 ## Hand over
 
-Hand over the frames as [UAT step 4](../human-feedback/playbooks/uat.md#uat) describes. Set `image` to the relative SVG path and `pick: true` for a choice between directions. Without `show_doc`, attach the PNG renders if the host takes attachments and list each frame with its intent.
+Write `/tmp/design-<task>/review.md` as [UAT step 4](../human-feedback/playbooks/uat.md#uat) describes. Set `label` to the direction and state, `body` to the frame's intent, and `image` to the SVG path relative to that page. Set `pick: true` for a choice between directions. Without `show_doc`, attach the PNG renders if the host takes attachments and list each frame with its intent.
 
 A comment on a frame is Detected feedback for `human-feedback`; revise only the frames it touches and open the page again with them.
 

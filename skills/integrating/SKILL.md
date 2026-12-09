@@ -17,7 +17,7 @@ Read [seams](references/seams.md) first. It names the host and project seams and
 
 ## Principle
 
-A car's anchor before handoff is its [slip review](playbooks/receive-car.md), behaviour tests aimed at its own change, and the project skill's `Light checks`. Format, lint, build, full type-check, full suites, publish, and similar gates run once, by the owner, on the assembled head. Run `Full gates` on the assembled head, including after an overlap re-cut. The project skill may name exceptions. A car's acceptance (`accept` in Settings, such as e2e or UAT) runs before handoff, by its author on its own branch with the approver's nod, and the slip carries the evidence; the train accepts nothing and never waits on a person. The train replaces the author's merge-time checkpoint. The first fresh-context review happens before handoff for report-path cars and on the train for author's-read cars.
+A car's anchor before handoff is its [slip review](playbooks/receive-car.md), behaviour tests aimed at its own change, and the project skill's `Light checks`. The owner runs `Full gates` on the assembled head, including after an overlap re-cut. The project skill may name exceptions. A car's acceptance (`accept` in Settings, such as e2e or UAT) runs before handoff, by its author on its own branch with the approver's nod, and the slip carries the evidence; the train accepts nothing and never waits on a person. The train replaces the author's merge-time checkpoint. The first fresh-context review happens before handoff for report-path cars and on the train for author's-read cars.
 
 ## Project skill contract
 
@@ -59,4 +59,4 @@ A train runs the app's `stages` in order (`merge`, then optionally `deploy`):
 
 ## After the train
 
-When a car has no stage left, tell its coordinator through the handoff route: "landed in `<version>`, your commit is `<sha>`". Where the host takes each car's outcome as a state (landed, returned, dropped) and sends the notice itself, set the state and wait for the host's delivery report before the step ends. The coordinator closes the ticket under the project’s instructions; the owner closes in its place only when the coordinator’s session is gone. When the queue is empty and no stage runs, escalate `idle` and let the host close the owner.
+When a car has no stage left, tell its coordinator through the handoff route: "landed in `<version>`, your commit is `<sha>`". Where the host takes each car's outcome as a state (landed, returned, dropped) and sends the notice itself, set the state and wait for the host's delivery report before the step ends. The coordinator closes the ticket under the project's instructions; the owner closes it only when the coordinator's session is gone. When the queue is empty and no stage runs, escalate `idle` and let the host close the owner.

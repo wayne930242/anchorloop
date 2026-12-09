@@ -69,6 +69,8 @@ When the user asks for a spec, or a user-owned trade-off blocks the design, `cod
 The `registered-flow` playbook puts a record's status transitions in one registered definition, with a single writer, a chart and tests derived from it, and a check that fails on a write outside it.
 The `state-model` playbook checks a flow whose rules turn on how actors' retries, restarts, or timeouts interleave as a TLA+ model whose bug paths become red tests; `coding` offers it at a design checkpoint and runs it when the user agrees, since it costs two to three times the tokens of the change.
 
+Use `property-check` to test agreed rules against generated inputs or seeded simulations of the real code.
+
 </details>
 
 <details>

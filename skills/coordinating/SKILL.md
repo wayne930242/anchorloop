@@ -32,7 +32,7 @@ One task per unit of work, written before its child starts:
 - **Outcome**: what the task promises (branch ready, car landed, deployed). A child's exit, a passing check, a finished review, and a landed change are distinct facts; the task completes only on its own.
 - **Owner**: the child, or you.
 - **Dependencies**: the tasks whose output or landed change it needs. Serialize only on a real dependency or shared files; run the rest in parallel within capacity. For three or more near-identical units, run one through brief, report, and check first.
-- **Anchor**: the lightest check that fails today. Use the loop’s command format and give the child the same `Anchor:` line.
+- **Anchor**: the lightest check that fails today. Use the loop's command format and give the child the same `Anchor:` line.
 - **Checkpoint**: `own`, or the checkpoint task that accepts it.
 - **Detail**: the app, a parallel writer's isolated checkout, and the exact path of any artifact a dependent reads.
 - **Wait**: a task waiting on a person or a time names it in the plan, and a scheduled check of yours ends the wait, so no stale notice wakes you.
@@ -65,7 +65,7 @@ Write the brief in English by [agent-terse](../agent-terse/SKILL.md)'s fields, a
 
 As each result arrives:
 
-1. Read the child’s log and diff against its base. Close it as anchorloop’s Verify says; the child’s run does not count as yours.
+1. Read the child's log and diff against its base. Close it as anchorloop's Verify says; the child's run does not count as yours.
 2. Complete the task only on that outcome, then start every task it unblocked, within capacity.
 3. A failed or cancelled child: mark its dependents blocked and escalate what comes next.
 4. A child's question: answer within the authorizations you hold, else take it to the approver, and send the answer back through the result route.
