@@ -5,7 +5,7 @@ description: Use when doing loop work (change, check, iterate) that no skill was
 
 # Anchor Loop
 
-Every entry skill runs this loop. The target project's instructions and an exact project skill govern where they speak. Open the first reply with one line restating the user's goal; when the evidence rules out the change asked for, show it and stop.
+The target project's instructions and an exact project skill govern where they speak. Open the first reply with one line restating the user's goal; when the evidence rules out the change asked for, show it and stop.
 
 ## The rule
 
@@ -15,8 +15,6 @@ Every entry skill runs this loop. The target project's instructions and an exact
 4. **Review.** A change that touches authorization or permission data, a migration, a shared contract, or security, and any work that two or more workers carried, requires a review checkpoint with one fresh-context reviewer who has not seen the change. P0 and P1 findings block the merge and get a narrow re-check: those findings and the lines their fixes changed. P2 and lower become follow-ups. A verdict names the head it read and holds after a rebase only when `git patch-id` is unchanged. When no reviewer can run, report `blocked: independent review` and keep the merge closed.
 
 The close guard adds one line when a run settles after a file change with no passing run of the backticked anchor since; answer it with the run or with why the anchor does not apply, and when the work waits on something outside the run, mark its todo with `waitsOn` so the guard holds off.
-
-Optionally, when landed work closes its ticket, hand over before it closes, whoever closes it (you, or a work order's writer for a train ticket): check whether the project's docs describing the changed area need writing back, and note for the next owner any caution reaching past this change, such as another team's docs or a shared contract. Write each where the project's instructions say; a project that names no such place skips this step.
 
 ## Findings
 

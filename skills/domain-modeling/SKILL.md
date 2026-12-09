@@ -33,13 +33,8 @@ there is none.
 - Translate external schemas, persistence records, and another context's
   vocabulary at explicit adapter seams; do not let them become the internal
   domain model by accident.
-- Use tactical DDD patterns only when they clarify real domain rules. Reserve
-  entities, aggregates, value objects, and repositories for genuine domain concepts.
-- When implementation reveals a domain contradiction, bring it to the user
-  before encoding it.
 
-Create the glossary or ADR directory only when there is confirmed knowledge to
-record. Domain modeling is complete when language, boundaries, invariants,
+Domain modeling is complete when language, boundaries, invariants,
 adapters, code, and tests express the same confirmed model.
 
 ---

@@ -38,10 +38,6 @@ Pair each added sentence with a merge or deletion in the same file, so the file 
 - [author-skill](playbooks/author-skill.md): creating or editing a skill, playbook, or instruction file directly.
 - [bootstrap](playbooks/bootstrap.md): building or overhauling a project's agent system from investigation runs.
 
-## References
-
-- [Skill Template](references/template-skill.md)
-
 ---
 
 Placement and mechanism adapted from [google-research/harness2](https://github.com/google-research/harness2) (Apache-2.0), revision `1cfe254`, `harness2/core/prompts.py`.

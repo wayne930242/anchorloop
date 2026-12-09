@@ -44,7 +44,7 @@ Read the block before the first step. When both hold a block, the session's line
 ## Settings keys
 
 - `base`: the integration branch.
-- `stages`: ordered; `merge` is first and always present, then optionally `deploy`. There is no `uat` stage: acceptance happens before handoff. A `stages` that still lists `uat` (bindings before 2.11.0) is a configuration error: the train does not depart and reports `blocked`, asking the project to move it into `accept` and rename the project skill's `## UAT` to `## Acceptance`.
+- `stages`: ordered; `merge` is first and always present, then optionally `deploy`. There is no `uat` stage: acceptance happens before handoff. `uat` in `stages` is a configuration error: report `blocked` and move it to `accept`.
 - `accept`: the acceptance kinds a car must show evidence of at receipt, such as `e2e` or `uat`; empty means none. Each car's author runs them on its own branch with the approver's nod.
 - `targets`: each deploy target to `auto` or `strict`. `auto` takes every train with no per-car approval, since the setting is the approver's standing word; only the approver sets it, and an `auto` entry is added or widened only with their words quoted in the commit message. `strict`, the default for an unlisted target, takes only cars whose `auth` names it.
 - `maxCars`: hard ceiling; defaults to 4 without `budget` and 32 with it.

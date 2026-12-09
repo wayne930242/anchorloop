@@ -7,7 +7,7 @@ description: Use when a person must see and approve how something looks before i
 
 Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md). Before drawing, set the person's verdict on rendered frames as the anchor of an unbound todo: `pass` once every frame is accepted, `fail` with the comments otherwise, and `unknown` until they answer.
 
-Draw every frame as a hand-written SVG file. SVG is text: a frame costs a few kilobytes to write, a revision is an `edit` to the lines that change, and the same file serves as the build reference later. HTML and CSS pull in layout code nobody asked to approve, and generated raster images cannot be revised in place. Motion is animated SVG too ([motion](playbooks/motion.md)); only gesture feel or performance on a real device needs the `coding` prototype playbook.
+Draw every frame as a hand-written SVG file so revisions edit the build reference in place. Motion is animated SVG too ([motion](playbooks/motion.md)); only gesture feel or performance on a real device needs the `coding` prototype playbook.
 
 ## Frames
 
@@ -32,7 +32,7 @@ The measurement covers text that exceeds its container or the canvas, text boxes
 
 ## Hand over
 
-Write `/tmp/design-<task>/review.md` with one `review` block: an item per frame, `image` the SVG's relative path, `label` the direction and state, `body` the intent of the frame in one or two lines; set `pick: true` when the person chooses between directions. Open it with `show_doc` and `view: "page"`, say that a blank box means accepted, and end the turn; the answers arrive as a message. When `show_doc` is not among your tools, attach the PNG renders if the host takes attachments and list each frame with its intent in the reply. An unattended run leaves the folder in place and reports the checkpoint `unknown` with the page path.
+Hand over the frames as [UAT step 4](../human-feedback/playbooks/uat.md#uat) describes. Set `image` to the relative SVG path and `pick: true` for a choice between directions. Without `show_doc`, attach the PNG renders if the host takes attachments and list each frame with its intent.
 
 A comment on a frame is Detected feedback for `human-feedback`; revise only the frames it touches and open the page again with them.
 

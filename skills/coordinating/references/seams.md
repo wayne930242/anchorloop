@@ -2,7 +2,7 @@
 
 `coordinating` runs the same procedure under any host. It leaves six places open, called seams, where a host or a project decides who, where, or how. Each seam below says what its mechanism must do; an unbound seam takes its default.
 
-A host checks the procedure it binds by the `coordination-contract` value in the skill's frontmatter `metadata`: it lists the contract versions the skill implements. The version rises only when a host written for the earlier one would go wrong; a skill that still serves older hosts lists both, as `"1 2"`.
+The `coordination-contract` metadata follows [integrating’s versioning rule](../../integrating/references/seams.md).
 
 ## Binding
 
