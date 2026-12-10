@@ -9,11 +9,13 @@ The target project's instructions and an exact project skill govern where they s
 
 ## The rule
 
-1. **Anchor.** Before the first edit, write one line: `Anchor: <check>`. A branch-bound todo's anchor takes the [witnessed-run](references/witnessed-runs.md) format.
+1. **Anchor.** Before the first edit, write one line: `Anchor: <check>`.
+   - A branch-bound todo puts each plain check command in its own code span, with arguments (e.g. `npm test`) or an explicit path (e.g. `./check.sh`), set before binding and fixed after, except that a prose-only anchor may gain commands once. Reviews, visual checks, and other non-command verdicts go in separate unbound todos.
    - A check written or changed for this run runs red once, for the stated reason (not an import or fixture error), before its green counts.
    - The anchor's expected values belong to whoever set the task: a changed expected value needs evidence that the behavior changed, and a raised budget, a skip, an allowlist entry, or a soft-failed check is a gate change, named in the reply with its reason.
 2. **Act.** Work in the smallest useful increments, deleting dead code and stale prose before adding. `todo` holds real work items; give each todo its `anchor` when you create it, before its first edit, and the checkpoint it belongs to (its own or a join todo's).
-3. **Verify.** After the last change, show a passing run of the anchor and report what it observed; a branch-bound todo closes on a [witnessed run](references/witnessed-runs.md).
+3. **Verify.** After the last change, show a passing run of the anchor and report what it observed.
+   - A branch-bound todo closes on a witnessed run: commit first, then run each anchor command in full yourself with `bash` or `MonitorCreate` on that clean head and record the passing evidence with its SHA. Run each command alone, optionally with one leading `cd <worktree> &&` and trailing redirections, with no pipes, chains, environment prefixes, expansions, or wrappers, and keep the head and tracked files unchanged through exit 0. Green runs on an ancestor trim only the checks beyond the anchor.
    - Before any run, collect the green runs on record for this tree or an ancestor (command with filter, SHA, result) and run only what covers the diff since the last green SHA; record each run where the next round reads it.
    - A requirement the run did not exercise is `unknown`.
    - Local tests, build, commit, push, CI, merge, and deploy are separate claims: re-query CI and PR state before reporting it, and read a merge back for its state and target.
