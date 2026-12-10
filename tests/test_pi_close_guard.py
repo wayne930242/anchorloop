@@ -5,6 +5,7 @@ import os
 import shutil
 import tempfile
 import subprocess
+import time
 import unittest
 from pathlib import Path
 
@@ -21,15 +22,19 @@ HARNESS = """
 const [extensionUrl, branchJson, entriesJson] = process.argv.slice(1);
 const handlers = {};
 const tools = [];
-const pi = { getAllTools: () => JSON.parse(process.argv[4]), on: (event, fn) => { (handlers[event] ??= []).push(fn); }, registerTool: (tool) => tools.push(tool.name) };
+// The ledger's `todo:phase` answer: null for no ledger, "reject", "hang", or the reply `{ items }`.
+const phase = JSON.parse(process.argv[5] ?? "null"), asked = [];
+const events = { emit: (channel, req) => { if (channel !== "todo:phase" || phase === null) return; asked.push({ ...req });
+	req.out = phase === "reject" ? Promise.reject(new Error("down")) : phase === "hang" ? new Promise(() => {}) : Promise.resolve(phase); } };
+const pi = { events, getAllTools: () => JSON.parse(process.argv[4]), on: (event, fn) => { (handlers[event] ??= []).push(fn); }, registerTool: (tool) => tools.push(tool.name) };
 const { default: register } = await import(extensionUrl);
 register(pi);
 const branch = JSON.parse(branchJson);
-const ctx = { cwd: process.cwd(), sessionManager: { getBranch: () => branch } };
+const ctx = { cwd: process.cwd(), sessionManager: { getBranch: () => branch, getSessionId: () => "sess-1" } };
 const event = { outcome: "completed", entries: JSON.parse(entriesJson), continue: false };
 let result = null;
 for (const fn of handlers.agent_before_settle ?? []) result = (await fn(event, ctx)) ?? result;
-console.log(JSON.stringify({ result, tools, events: Object.keys(handlers) }));
+console.log(JSON.stringify({ result, tools, events: Object.keys(handlers), asked }));
 """
 
 
@@ -78,10 +83,11 @@ def bash(call_id: str, command: str, ok: bool = True) -> list[dict]:
 
 @unittest.skipUnless(shutil.which("node"), "node is required to load the pi extension")
 class TestCloseGuard(unittest.TestCase):
-    def settle(self, branch: list[dict], entries: list[dict] | None = None, ledger: bool = True, todo: bool = True, path: str = FAKE_BIN) -> dict:
-        """Runs the settle handler in this repository; `ledger` offers a todo tool with evidence, `todo` any todo tool at all."""
+    def settle(self, branch: list[dict], entries: list[dict] | None = None, ledger: bool = True, todo: bool = True, path: str = FAKE_BIN, phase=None) -> dict:
+        """Runs the settle handler in this repository; `ledger` offers a todo tool with evidence, `todo` any todo tool at all, `phase` the ledger's answer."""
         tools = [{"name": "todo", "parameters": {"properties": {"evidence": {}} if ledger else {}}}] if todo else []
-        proc = subprocess.run([shutil.which("node"), "--input-type=module", "-e", HARNESS, EXTENSION.as_uri(), json.dumps(branch), json.dumps(entries or []), json.dumps(tools)],
+        proc = subprocess.run([shutil.which("node"), "--input-type=module", "-e", HARNESS, EXTENSION.as_uri(), json.dumps(branch), json.dumps(entries or []), json.dumps(tools),
+                               json.dumps(phase)],
                               capture_output=True, text=True, cwd=REPO, env={**os.environ, "PATH": path})
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return json.loads(proc.stdout.strip().splitlines()[-1])
@@ -636,6 +642,47 @@ class TestCloseGuard(unittest.TestCase):
             with self.subTest(check="check" in t):
                 self.assertIn("`make check`", self.notice([todos(t), *edit("e1")]))
                 self.assertIsNone(self.notice([todos(t), *edit("e1"), *bash("b1", "make check")]), "bound: the ledger witnessed the run itself")
+
+    BOUND = {"id": 1, "uid": "t_a", "subject": "fix", "status": "in_progress", "anchor": "`make check`",
+             "check": {"commands": ["make check"], "verdicts": [{"kind": "review", "text": "fresh reviewer"}]}, "metadata": {"boundBranch": {"repo": "/r/.git", "ref": "feat/x"}}}
+    HEAD = "0123456789abcdef0123456789abcdef01234567"
+
+    def report(self, completable: bool, **missing) -> dict:
+        return {"items": {"t_a": {"phase": "shown" if completable else "armed", "bound": True, "head": self.HEAD, "completable": completable,
+                                  "missing": {"commands": [], "red": [], "verdicts": [], **missing}, **({} if completable else {"reason": "refused"})}}}
+
+    def test_the_ledger_judges_a_bound_check(self):
+        branch = [todos(self.BOUND), *edit("e1")]
+        out = self.settle(branch, phase=self.report(True))
+        self.assertIsNone(out["result"], "completable: a child's witnessed run counts, though this session ran nothing")
+        self.assertEqual(out["asked"], [{"v": 1, "session": "sess-1", "items": ["t_a"]}])
+        line = self.line(self.settle([*branch, *bash("b1", "make check")], phase=self.report(False, verdicts=[{"index": 0, "kind": "review", "text": "fresh reviewer"}]))["result"])
+        self.assertIn(f'todo update {{ id: 1, verdict: {{ index, who, result, head: "{self.HEAD}" }} }}', line, "commands green, verdict open: name it with the head")
+        self.assertIn("verdict 0", line)
+        self.assertNotIn("make check", line)
+        line = self.line(self.settle([*branch, *bash("b1", "make check")], phase=self.report(False, commands=["make check"], red=["pytest -q t.py"], runner="sb"))["result"])
+        for token in ("`make check` on the head", "failing run of new `pytest -q t.py`", "sb's passed outcome"):
+            self.assertIn(token, line, "the ledger's view wins over this session's green run")
+        self.assertIn("refused", self.line(self.settle(branch, phase=self.report(False))["result"]), "nothing listed: the ledger's reason")
+
+    def test_without_the_ledger_s_answer_a_bound_check_is_read_from_the_branch(self):
+        verdicts_only = {**self.BOUND, "anchor": "Review verdict: fresh reviewer", "check": {"verdicts": self.BOUND["check"]["verdicts"]}}
+        branch = [todos(verdicts_only), *edit("e1"), *bash("b1", "make check")]
+        for phase in (None, "reject", {"items": {}}, {"items": {"t_other": {"completable": True}}}):
+            with self.subTest(phase=phase):
+                line = self.line(self.settle(branch, phase=phase)["result"])
+                self.assertIn("1 verdict of #1's check not recorded as passing", line, "492490d's reading")
+                self.assertIn("verdict: { index, who, result, head } }", line, "a bound todo's verdict carries its head")
+        unbound = {**verdicts_only, "metadata": {}}
+        out = self.settle([todos(unbound), *edit("e1")], phase=self.report(True))
+        self.assertEqual(out["asked"], [], "the ledger does not witness an unbound todo, so it is not asked")
+        self.assertIn("verdict: { index, who, result } }", self.line(out["result"]))
+
+    def test_a_ledger_that_never_answers_is_waited_on_six_seconds_at_most(self):
+        start = time.monotonic()
+        line = self.line(self.settle([todos(self.BOUND), *edit("e1")], phase="hang")["result"])
+        self.assertLess(time.monotonic() - start, 9)
+        self.assertIn("`make check`", line, "timed out: 492490d's reading")
 
     def test_a_verdict_only_check_asks_for_its_verdict_never_a_run(self):
         review = {"kind": "review", "text": "fresh reviewer"}

@@ -9,11 +9,13 @@
  * once the loop started: an anchorloop SKILL.md was read, an anchor was stated, or a todo held one. Each command needs its latest run
  * or evidence row after the scope's last change, passing; no row a child reported covers a parent's change. A notice holds its scope
  * quiet until a change after a later pass, or a change to that todo's entry; a completed todo is named once at closing; a waiting
- * todo is not named. Only an unbound todo is asked to record its passing runs as evidence. All is read from the session branch.
+ * todo is not named. Only an unbound todo is asked to record its passing runs as evidence. All is read from the session branch, except
+ * a branch-bound todo with a check: the ledger's `todo:phase` answer judges it (support/ledger-phase.ts), else the branch as above.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { anchorLine, bound, callAnchor, changeScopes, childOwned, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, loopSkill, notice, repoRoot, type Run, squeeze, todoAnchor,
 	toolPath, trim, type Verdict, waits } from "./support/close-guard-rules.ts";
+import { applyPhase, askPhase, judgedByLedger } from "./support/ledger-phase.ts";
 
 export const NOTICE_TYPE = "anchorloop-close-guard";
 
@@ -141,20 +143,25 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 		// A bound todo's runs are the ledger's own witnesses, so only an unbound one is asked to record them.
 		const handoff = own?.ledger && task && !bound(task) && !prose && commands?.length && !red && runIds.length === commands.length
 			&& Math.min(...runIds) > (mine.at(-1)?.seq ?? -1) && !reminded.has(handoffKey) ? handoffKey : undefined;
-		return { key, task: task?.id, change: last.id, seq: last.seq, anchor: commands, prose, verdicts, missing, red, quiet, handoff };
+		return { key, task: task?.id, uid: task?.uid, bound: !!task && judgedByLedger(task), change: last.id, seq: last.seq, anchor: commands, prose, verdicts, missing, red, quiet, handoff };
 	});
 }
 
 export default function closeGuard(pi: ExtensionAPI) {
 	pi.on("agent_before_settle", (event, ctx) => {
 		const verdicts = read(ctx.sessionManager.getBranch() as Entry[], ctx.cwd);
-		const ledger = pi.getAllTools().some(t => t.name === "todo" && t.parameters.properties?.evidence);
-		const handoff = ledger ? verdicts.filter(v => v.handoff).sort((a, b) => b.seq - a.seq)[0] : undefined;
-		const due = notice(verdicts); // a handoff line names the scopes still due after `Also:`
-		const line = handoff ? trim(`anchorloop: use todo update on #${handoff.task} to append each unrecorded passing run to evidence: {command, result:"pass"} and include sha when known.${due ? ` Also: ${due.names}.` : ""}`) : due?.line;
-		if (!line) return undefined;
-		const named = due ? { change: due.change, scopes: due.scopes } : {};
-		const entry = { type: "custom_message" as const, customType: NOTICE_TYPE, content: line, display: true, details: handoff ? { evidenceKey: handoff.handoff, ...named } : named };
-		return { entries: [...event.entries, entry] };
+		const asked = verdicts.filter(v => v.bound && !v.quiet); // the ledger judges a bound check (async); unanswered, the branch's reading stands
+		const settle = (judged: Verdict[]) => {
+			const ledger = pi.getAllTools().some(t => t.name === "todo" && t.parameters.properties?.evidence);
+			const handoff = ledger ? judged.filter(v => v.handoff).sort((a, b) => b.seq - a.seq)[0] : undefined;
+			const due = notice(judged); // a handoff line names the scopes still due after `Also:`
+			const line = handoff ? trim(`anchorloop: use todo update on #${handoff.task} to append each unrecorded passing run to evidence: {command, result:"pass"} and include sha when known.${due ? ` Also: ${due.names}.` : ""}`) : due?.line;
+			if (!line) return undefined;
+			const named = due ? { change: due.change, scopes: due.scopes } : {};
+			const entry = { type: "custom_message" as const, customType: NOTICE_TYPE, content: line, display: true, details: handoff ? { evidenceKey: handoff.handoff, ...named } : named };
+			return { entries: [...event.entries, entry] };
+		};
+		return asked.length ? askPhase(pi.events, ctx.sessionManager.getSessionId(), asked.map(v => v.uid!))
+			.then(reports => settle(reports ? verdicts.map(v => asked.includes(v) ? applyPhase(v, reports[v.uid!]) : v) : verdicts)) : settle(verdicts);
 	});
 }

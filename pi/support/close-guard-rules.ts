@@ -156,6 +156,9 @@ export function judge(commands: readonly string[], runs: readonly Run[], rows: r
 export interface Verdict {
 	key: string; // `#<id>` for a todo, `session` for changes made with no todo in progress; judged only once the loop started
 	task?: number;
+	uid?: string;
+	bound?: boolean; // a branch-bound todo with a check, which the ledger judges (support/ledger-phase.ts)
+	phase?: Lacks; // what the ledger found its check lacking, when it answered
 	change: string; // the id of the entry that recorded the scope's last change
 	seq: number;
 	anchor?: string[]; // `[]` for an anchor with no command, `undefined` when none was stated
@@ -167,7 +170,20 @@ export interface Verdict {
 	handoff?: string; // the evidence-handoff key, when every anchor command ran as written and passed
 }
 
+/** What a bound check lacks, as the ledger's `todo:phase` reports it: commands, `new` commands, verdict indexes, a runner's outcome. */
+export interface Lacks { commands: string[]; red: string[]; verdicts: number[]; runner?: string; head?: string; reason?: string }
+
 export const trim = (line: string) => line.length > 200 ? `${line.slice(0, 197)}...` : line;
+const ticked = (commands: readonly string[]) => { const s = commands.map(c => `\`${c}\``).join(", "); return s.length > 100 ? `${s.slice(0, 97)}...` : s; };
+
+/** The line for a bound todo the ledger would not complete: each thing its check lacks, else the ledger's reason. */
+function lacking(task: number | undefined, p: Lacks): string {
+	const s = p.verdicts.length === 1 ? "" : "s", head = p.head ? `head: "${p.head}"` : "head";
+	const parts = [p.commands.length && `no witnessed passing run of ${ticked(p.commands)} on the head`, p.red.length && `no witnessed failing run of new ${ticked(p.red)}`,
+		p.runner && `${p.runner}'s passed outcome on the head is missing`,
+		p.verdicts.length && `record verdict${s} ${p.verdicts.join(", ")} with todo update { id: ${task}, verdict: { index, who, result, ${head} } }`].filter(Boolean);
+	return `anchorloop: #${task} cannot complete yet: ${parts.length ? parts.join("; ") : squeeze((p.reason ?? "the ledger refused it").replace(/\s+/g, " "))}.`;
+}
 
 /** The one-line notice for the scopes still due, and the scopes it covers, or `undefined` when the run may close as it stands. */
 export function notice(verdicts: readonly Verdict[]): { line: string; scopes: string[]; names: string; change: string } | undefined {
@@ -176,7 +192,8 @@ export function notice(verdicts: readonly Verdict[]): { line: string; scopes: st
 	if (!top) return undefined;
 	const named = top.missing.map(command => `\`${command}\``).join(", ");
 	const v = top.verdicts, s = v === 1 ? "" : "s";
-	let line = v ? `anchorloop: ${v} verdict${s} of #${top.task}'s check not recorded as passing; once met, record each with todo update { id: ${top.task}, verdict: { index, who, result } }.`
+	let line = top.phase ? lacking(top.task, top.phase)
+		: v ? `anchorloop: ${v} verdict${s} of #${top.task}'s check not recorded as passing; once met, record each with todo update { id: ${top.task}, verdict: { index, who, result${top.bound ? ", head" : ""} } }.`
 		: top.prose ? `anchorloop: the anchor of #${top.task} names no command; once it is met, record evidence for #${top.task} with todo update.`
 		: !top.anchor ? `anchorloop: files changed${top.task === undefined ? "" : ` under #${top.task}`}, but no \`Anchor: <check>\` line was stated; state the check and show it passing.`
 		: `anchorloop: no passing run of ${named.length > 120 ? `${named.slice(0, 117)}...` : named} after the last change${top.task === undefined ? "" : ` under #${top.task}`}.`;

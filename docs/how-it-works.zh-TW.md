@@ -17,9 +17,10 @@
 <summary>什麼算 anchor、什麼算變更、什麼算通過的執行</summary>
 
 session 的 anchor 是 brief（也就是第一則使用者訊息）或 agent 文字裡最後一行標示檢查的行（`Anchor:`、`Reality anchor:`、`Gate:`、`Gates:`、`Check:`、`Checks:`、`Verify:`、`Verification:`、`Done when:`、`檢查：`、`驗證：`、`驗收：`；粗體、清單與標題標記也算；`Anchor:` 以外的標示，要那一行含反引號指令才算）。branch 上沒有 pi-todo-ledger 的 `todo/v1` 快照時，`todo` 呼叫最後指定的 anchor 若較晚出現，就取而代之：守門先讀呼叫本身，再依序讀每個 `tasks[]` 項目；每次從 `anchor`、`metadata.anchor` 依序取第一個非空白字串，都沒有時改取 straw-boss 檢查規格的 `metadata.sb.spec.check.run`。
-有帳本時，todo 自己的 anchor 依序是它的 `anchor`、`metadata.anchor`、檢查規格的 `run`，從最新的快照讀出；沒有自己 anchor 的 todo，以 session 的 anchor 判斷。
+有帳本時，todo 自己的檢查從最新的快照讀出：有 `check` 時只看它，也就是它的 `commands`（從不含 `setup`）；只有判定或交由 runner 的檢查，則看它的 `verdicts` 是否記為通過，兩者都不要求執行；沒有 `check` 時，依序是它的 `anchor`、`metadata.anchor`、檢查規格的 `run`。這些都沒有的 todo，以 session 的 anchor 判斷。
 anchor 裡每個反引號包住的指令都是一項檢查；沒有反引號的 todo anchor 整個視為一條指令，只有在第一個字不能執行、而且帶有文句特徵時才視為文句：開頭是大寫字首的字、後面接一般小寫單字，或含 CJK 文字，或引號外有 `, `。能執行的字指路徑（`./x`、`~/x`、`dir/x`）、`ENV=` 環境變數設定、PowerShell 的 `Verb-Noun` cmdlet、`cd` 這類 shell 內建指令，或 `PATH`、repository 的 `.venv/bin`、`node_modules/.bin` 裡的執行檔。
-宣告的 anchor 若沒有指令，例如 reviewer 的判定或某個人的驗收，不在判斷範圍內；讀起來是文句的 todo anchor，要靠記在該 todo 上的通過 evidence，或指令包含整段文字的通過執行來達成。
+宣告的 anchor 若沒有指令，例如 reviewer 的判定或某個人的驗收，除非它是 todo 的 `check.verdicts`，否則不在判斷範圍內；讀起來是文句的 todo anchor，要靠記在該 todo 上的通過 evidence，或指令包含整段文字的通過執行來達成。
+綁定分支（`metadata.boundBranch.ref`）且有 `check` 的 todo，由帳本而不是 branch 判斷：守門透過 `todo:phase` 事件問 pi-todo-ledger 0.17.0 以上版本，依帳本在綁定分支 head 上見證的執行（含在該 todo 上啟動的子代理的執行），現在 `todo update { status: "completed" }` 會不會被接受。會被接受的 todo 不提醒；否則那一行列出它的檢查還缺什麼：在 head 上沒有見證通過執行的指令、沒有見證失敗執行的 `new` 指令、要連同 head 記下的判定，或 runner 的結果，都沒有時列出帳本的理由。六秒內沒有回答、回答被拒，或回答裡沒有這個 todo 時，守門照上面的方式從 branch 判斷它。
 
 變更是成功的 `write` 或 `edit`，報告與計畫除外：位在 session 的 repository 之外（從工作目錄往上最近一個含 `.git` 的目錄，沒有則是工作目錄本身），例如 `/tmp` 裡的，或 repository 裡 `scratch/`、`tmp/`、`*reviews/` 目錄之下的文字檔（`.md`、`.markdown`、`.txt`、`.rst`）。其他文字檔，例如根目錄的 `README.md` 或 `AGENTS.md`，都算變更，但程式變更之後寫的文字檔不會移動最後一次變更，所以檢查之後才寫的 changelog 不會讓檢查失效。
 每次變更屬於改動當下進行中的 todo，其中有 anchor 的存在時只屬於那些；沒有進行中的 todo 時，屬於 session。工作在子代理裡進行的 todo 不承接變更：帳本把子代理的執行綁到它身上（`metadata.herdr`），而且它的 `owner` 仍是那個子代理；父代理在它旁邊做的變更屬於 session，子代理自己的編輯則在子代理的 session 裡。`owner` 改掉之後，這個 todo 又由父代理處理。
@@ -33,13 +34,13 @@ anchor 裡每個反引號包住的指令都是一項檢查；沒有反引號的 
 anchorloop: no passing run of `pytest -q` after the last change under #3.
 ```
 
-文句式的 anchor 則改為 `anchorloop: the anchor of #3 names no command; once it is met, record evidence for #3 with todo update.`；同時有好幾項該提醒時，那一行列出最晚的一項，其餘列在 `Also:` 之後，下面的 evidence 提醒也這樣列出同時該提醒的項目。
+文句式的 anchor 則改為 `anchorloop: the anchor of #3 names no command; once it is met, record evidence for #3 with todo update.`；以判定判斷的檢查則是 `anchorloop: 1 verdict of #3's check not recorded as passing; once met, record each with todo update { id: 3, verdict: { index, who, result } }.`，綁定分支的 todo 在 `result` 後面多一個 `head`；同時有好幾項該提醒時，那一行列出最晚的一項，其餘列在 `Also:` 之後，下面的 evidence 提醒也這樣列出同時該提醒的項目。
 提醒過後，那一行列到的每個範圍裡的每次變更都算已提醒，之後在該範圍的變更也算，直到它的檢查有通過的執行或紀錄為止；範圍裡還有未提醒的變更時才該提醒。對以指令 anchor 判斷的 todo（不論是它自己的還是 session 的），清單裡那個 todo 本身有變動時，它的變更又算未提醒；其他 todo 的變動不會。這是刻意與 3.6.0 不同的地方：3.6.0 只要 todo 清單一變動就再提醒一次，改成每一段連續變更提醒一次就不會一直重複，而 3.6.0 在沒有帳本時本來就是每個 session 只提醒一次。branch 上沒有 `todo/v1` 快照時，一行提醒管到 session 結束，與 3.6.0 相同。
 檢查仍缺就標為完成的 todo，在完成時再提醒一次，之後不再提醒；從清單刪除或清空的 todo 不再被點名，它的變更改以 session 的變更判斷，每次變更各自保留是否已被提醒過；文句式的 anchor 每一段連續變更只提醒一次。
 變更所屬的 todo 在等待時，守門也不提醒，也就是該 todo 尚未完成，且設了 `metadata.waitsOn`，或 `metadata.until` 的時間還沒到（即 pi-todo-ledger 的 `waitsOn`、`until` 欄位；`until` 須是以 `T` 連接、日期真實存在的 ISO 日期或日期時間，也就是帳本與 straw-boss 接受的格式）；session 的變更，則在每個進行中的 todo 都在等待時不提醒，但最後一次變更之後有 todo 被標為完成時仍會提醒。
 以 `coordinating` skill 預設的計畫紀錄寫下的計畫，用的正是守門讀的欄位：每項任務的 `anchor`，以及寫在 `metadata.waitsOn` 或 `metadata.until` 的等待；計畫交給子代理的任務，要等帳本把子代理的執行綁到它身上（`metadata.herdr`），才算子代理的。
 
-若已安裝 pi-todo-ledger，守門也會在 todo 自己的 `anchor` 通過後指出 todo 編號，請 agent 用 `todo update` 補記尚未登錄的執行：每次執行各佔一筆 `evidence`，填入 `command`、`result: "pass"`，若知道當時的版本則一併填入 `sha`。
+若已安裝 pi-todo-ledger，守門也會在未綁定分支的 todo 自己的 `anchor` 通過後指出 todo 編號，請 agent 用 `todo update` 補記尚未登錄的執行：每次執行各佔一筆 `evidence`，填入 `command`、`result: "pass"`，若知道當時的版本則一併填入 `sha`。綁定分支的 todo 不會收到這一行，因為帳本自己見證它的執行。
 守門從 branch 上的 `todo/v1` 快照辨認 todo；檢查是否通過，看的是 bash 執行結果，不是帳本。
 要收到這項提醒，每個檢查都須在最後一次編輯後按原指令執行並通過（前面可加簡單的 `cd dir &&` 或 `uv run`）；只印出指令或掩蓋失敗的呼叫不能當作證據。
 同一次執行只提醒一次，agent 在下次收到提示時才會看到；帳本仍由 agent 寫入。
