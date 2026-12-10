@@ -1,31 +1,20 @@
 /**
- * The close guard: when a run settles after a file change of this session with no passing run of its anchor since, it adds one
- * line to the session. The line is shown and reaches the model with the next prompt; it never starts a turn.
+ * The close guard: when a run settles after a file change of this session with no passing run of its check since, it adds one line
+ * to the session, shown and sent with the next prompt; it never starts a turn. docs/how-it-works.md, "The close guard", states the rules.
  *
- * Each change belongs to the todos in progress when it was made, else the session (support/close-guard-rules.ts); a deleted or
- * cleared todo's changes fall back to the session. A todo with a ledger `check` is judged by it alone: its commands, else its verdicts,
- * and a runner's check asks no run. Another todo is judged by its own anchor, else the session's: the last labelled check line in the
- * brief or the agent's text, or, without ledger snapshots, a todo call's anchor. Changes outside a todo are judged only
- * once the loop started: an anchorloop SKILL.md was read, an anchor was stated, or a todo held one. Each command needs its latest run
- * or evidence row after the scope's last change, passing; no row a child reported covers a parent's change. A notice holds its scope
- * quiet until a change after a later pass, or a change to that todo's entry; a completed todo is named once at closing; a waiting
- * todo is not named. Only an unbound todo is asked to record its passing runs as evidence. All is read from the session branch, except
- * a branch-bound todo with a check: the ledger's `todo:phase` answer judges it (support/ledger-phase.ts), else the branch as above.
+ * Each change belongs to the todos in progress when it was made, else the session (support/close-guard-rules.ts). A todo is judged by
+ * its ledger `check`, else its own anchor, else the session's: the last labelled check line of the brief or the agent's text. Each
+ * command needs its latest run or evidence row after the scope's last change, passing. A notice holds its scope quiet until a change
+ * after a later pass. All is read from the session branch, except a branch-bound todo with a check, which the ledger's `todo:phase`
+ * answer judges (support/ledger-phase.ts).
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { anchorLine, bound, callAnchor, changeScopes, childOwned, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, loopSkill, notice, repoRoot, type Run, squeeze, todoAnchor,
-	toolPath, trim, type Verdict, waits } from "./support/close-guard-rules.ts";
+import { anchorLine, bound, callAnchor, changeScopes, childOwned, closing, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, loopSkill, NOTICE_TYPE, repoRoot,
+	type Run, squeeze, todoAnchor, toolPath, type Verdict, waits } from "./support/close-guard-rules.ts";
+import { type Entry, type Part, partsOf, textOf } from "./support/branch-entries.ts";
 import { applyPhase, askPhase, judgedByLedger } from "./support/ledger-phase.ts";
 
-export const NOTICE_TYPE = "anchorloop-close-guard";
-
-type Part = { type?: string; text?: string; id?: string; name?: string; arguments?: Record<string, unknown> };
-type Message = { role?: string; content?: unknown; toolCallId?: string; isError?: boolean; structuredContent?: { exit_code?: unknown } };
-type Outcome = { monitorId?: unknown; exitCode?: unknown };
-type Entry = { type?: string; id?: string; customType?: string; details?: { change?: unknown; scopes?: unknown; evidenceKey?: string; monitorOutcome?: Outcome; notifications?: { monitorOutcome?: Outcome }[] }; data?: { v?: number; tasks?: LedgerTask[] }; message?: Message };
-
-const partsOf = (message: Message): Part[] => (Array.isArray(message.content) ? (message.content as Part[]) : []);
-const textOf = (message: Message) => typeof message.content === "string" ? message.content : partsOf(message).map(p => p.type === "text" ? p.text ?? "" : "").join("\n");
+export { NOTICE_TYPE };
 
 /** One change of this session: `named` once a notice covered it, and born named while a notice covers its scope's current stretch. */
 type Change = { seq: number; id: string; code: boolean; named: boolean };
@@ -152,14 +141,8 @@ export default function closeGuard(pi: ExtensionAPI) {
 		const verdicts = read(ctx.sessionManager.getBranch() as Entry[], ctx.cwd);
 		const asked = verdicts.filter(v => v.bound && !v.quiet); // the ledger judges a bound check (async); unanswered, the branch's reading stands
 		const settle = (judged: Verdict[]) => {
-			const ledger = pi.getAllTools().some(t => t.name === "todo" && t.parameters.properties?.evidence);
-			const handoff = ledger ? judged.filter(v => v.handoff).sort((a, b) => b.seq - a.seq)[0] : undefined;
-			const due = notice(judged); // a handoff line names the scopes still due after `Also:`
-			const line = handoff ? trim(`anchorloop: use todo update on #${handoff.task} to append each unrecorded passing run to evidence: {command, result:"pass"} and include sha when known.${due ? ` Also: ${due.names}.` : ""}`) : due?.line;
-			if (!line) return undefined;
-			const named = due ? { change: due.change, scopes: due.scopes } : {};
-			const entry = { type: "custom_message" as const, customType: NOTICE_TYPE, content: line, display: true, details: handoff ? { evidenceKey: handoff.handoff, ...named } : named };
-			return { entries: [...event.entries, entry] };
+			const entry = closing(judged, pi.getAllTools().some(t => t.name === "todo" && t.parameters.properties?.evidence));
+			return entry ? { entries: [...event.entries, entry] } : undefined;
 		};
 		return asked.length ? askPhase(pi.events, ctx.sessionManager.getSessionId(), asked.map(v => v.uid!))
 			.then(reports => settle(reports ? verdicts.map(v => asked.includes(v) ? applyPhase(v, reports[v.uid!]) : v) : verdicts)) : settle(verdicts);

@@ -201,3 +201,14 @@ export function notice(verdicts: readonly Verdict[]): { line: string; scopes: st
 	if (rest.length) line += ` Also: ${rest.map(name).join(", ")}.`;
 	return { line: trim(line), scopes: due.map(v => v.key), names: due.map(name).join(", "), change: top.change };
 }
+
+export const NOTICE_TYPE = "anchorloop-close-guard";
+/** The entry a settle adds, `ledger` when a todo tool takes evidence: the latest evidence handoff, else the notice of the scopes due. */
+export function closing(judged: readonly Verdict[], ledger: boolean) {
+	const handoff = ledger ? judged.filter(v => v.handoff).sort((a, b) => b.seq - a.seq)[0] : undefined;
+	const due = notice(judged); // a handoff line names the scopes still due after `Also:`
+	const line = handoff ? trim(`anchorloop: use todo update on #${handoff.task} to append each unrecorded passing run to evidence: {command, result:"pass"} and include sha when known.${due ? ` Also: ${due.names}.` : ""}`) : due?.line;
+	if (!line) return undefined;
+	const named = due ? { change: due.change, scopes: due.scopes } : {};
+	return { type: "custom_message" as const, customType: NOTICE_TYPE, content: line, display: true, details: handoff ? { evidenceKey: handoff.handoff, ...named } : named };
+}
