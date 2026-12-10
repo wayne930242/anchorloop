@@ -618,6 +618,54 @@ class TestCloseGuard(unittest.TestCase):
         self.assertGreater(summary["oldLines"], 1000, "the sessions exercise 3.6.0's notices")
         self.assertEqual(summary["failures"], 0, summary["examples"])
 
+    def test_a_todo_with_a_check_is_judged_by_its_commands(self):
+        task = {"id": 1, "uid": "t_a", "subject": "fix", "status": "in_progress", "check": {"setup": ["npm ci"], "commands": ["make check"]}}
+        branch = [say("Anchor: `npm test`"), todos(task), *edit("e1")]
+        line = self.notice(branch)
+        self.assertIn("`make check` after the last change under #1", line, "the check's commands judge the todo, not a stated line")
+        self.assertNotIn("npm", line, "setup is run, never asked")
+        self.assertIsNone(self.settle([*branch, *bash("b1", "make check")], ledger=False)["result"])
+        rendered = {**task, "anchor": "`npm test` · setup: npm ci"}
+        self.assertIn("`make check`", self.notice([todos(rendered), *edit("e1"), *bash("b1", "npm test")]), "the check wins over the anchor string")
+
+    def test_a_bound_todo_gets_no_evidence_handoff(self):
+        task = {"id": 1, "uid": "t_a", "subject": "fix", "status": "in_progress", "anchor": "`make check`", "check": {"commands": ["make check"]}}
+        bound = {"boundBranch": {"repo": "/r/.git", "ref": "feat/x"}}
+        self.assertIn("todo update on #1", self.notice([todos(task), *edit("e1"), *bash("b1", "make check")]), "unbound: nothing witnesses the run")
+        for t in ({**task, "metadata": bound}, {"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check", "metadata": bound}):
+            with self.subTest(check="check" in t):
+                self.assertIn("`make check`", self.notice([todos(t), *edit("e1")]))
+                self.assertIsNone(self.notice([todos(t), *edit("e1"), *bash("b1", "make check")]), "bound: the ledger witnessed the run itself")
+
+    def test_a_verdict_only_check_asks_for_its_verdict_never_a_run(self):
+        review = {"kind": "review", "text": "fresh reviewer"}
+        record = lambda result: {**review, "who": "r", "result": result, "at": "2026-12-10T00:00:00.000Z"}
+        task = {"id": 2, "uid": "t_b", "subject": "review", "status": "in_progress", "anchor": "Review verdict: fresh reviewer", "check": {"verdicts": [review]}}
+        branch, line = self.deliver([todos(task), *edit("e1")])
+        for token in ("#2", "verdict", "todo update"):
+            self.assertIn(token, line)
+        for token in ("evidence", "run", "`"):
+            self.assertNotIn(token, line, "a verdict is recorded, not run")
+        self.assertIsNone(self.deliver([*branch, todos({**task, "activeForm": "reviewing"}), *edit("e2")])[1], "named once")
+        passed = {**task, "check": {**task["check"], "recorded": [record("pass")]}}
+        self.assertIsNone(self.notice([todos(task), *edit("e1"), todos(passed)]))
+        self.assertIsNone(self.notice([todos(passed), *edit("e1")]))
+        failed = {**task, "check": {**task["check"], "recorded": [record("pass"), record("fail")]}}
+        self.assertIn("#2", self.notice([todos(task), *edit("e1"), todos(failed)]), "a later failing record overrides the pass")
+
+    def test_a_runner_check_is_the_runner_s(self):
+        sb = {"sb": {"spec": {"check": {"run": "make check"}}}}
+        check = {"runner": "sb", "result": "metadata.sb.result"}
+        task = {"id": 3, "uid": "t_c", "subject": "ship", "status": "in_progress", "anchor": "Run by sb, outcome in metadata.sb.result", "check": check, "metadata": sb}
+        for t in (task, {k: v for k, v in task.items() if k != "anchor"}):
+            with self.subTest(anchor="anchor" in t):
+                self.assertIsNone(self.notice([todos(t), *edit("e1")]), "the runner runs it, so the agent is asked nothing")
+                self.assertIsNone(self.notice([todos(t), *edit("e1"), todos({**t, "status": "completed"})]))
+        reviewed = {**task, "check": {**check, "verdicts": [{"kind": "review", "text": "fresh reviewer"}]}}
+        line = self.notice([todos(reviewed), *edit("e1")])
+        self.assertIn("verdict", line)
+        self.assertNotIn("make check", line)
+
     def test_earlier_proposed_entries_are_kept(self):
         prior = {"type": "custom", "customType": "other", "data": {}}
         out = self.settle([say("Anchor: `pytest -q`"), *edit("e1")], entries=[prior])["result"]

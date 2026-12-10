@@ -3,15 +3,16 @@
  * line to the session. The line is shown and reaches the model with the next prompt; it never starts a turn.
  *
  * Each change belongs to the todos in progress when it was made, else the session (support/close-guard-rules.ts); a deleted or
- * cleared todo's changes fall back to the session. A todo is judged by its own anchor, else the session's: the last labelled check
- * line in the brief or the agent's text, or, without ledger snapshots, a todo call's anchor. Changes outside a todo are judged only
+ * cleared todo's changes fall back to the session. A todo with a ledger `check` is judged by it alone: its commands, else its verdicts,
+ * and a runner's check asks no run. Another todo is judged by its own anchor, else the session's: the last labelled check line in the
+ * brief or the agent's text, or, without ledger snapshots, a todo call's anchor. Changes outside a todo are judged only
  * once the loop started: an anchorloop SKILL.md was read, an anchor was stated, or a todo held one. Each command needs its latest run
  * or evidence row after the scope's last change, passing; no row a child reported covers a parent's change. A notice holds its scope
  * quiet until a change after a later pass, or a change to that todo's entry; a completed todo is named once at closing; a waiting
- * todo is not named. All is read from the session branch.
+ * todo is not named. Only an unbound todo is asked to record its passing runs as evidence. All is read from the session branch.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { anchorLine, callAnchor, changeScopes, childOwned, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, loopSkill, notice, repoRoot, type Run, squeeze, todoAnchor,
+import { anchorLine, bound, callAnchor, changeScopes, childOwned, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, loopSkill, notice, repoRoot, type Run, squeeze, todoAnchor,
 	toolPath, trim, type Verdict, waits } from "./support/close-guard-rules.ts";
 
 export const NOTICE_TYPE = "anchorloop-close-guard";
@@ -33,7 +34,7 @@ type Scope = { task?: number; changes: Change[]; covered: boolean };
 export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoRoot(cwd)): Verdict[] {
 	const snapshot = (e: Entry) => e.type === "custom" && e.customType === "todo/v1" && e.data?.v === 1 && Array.isArray(e.data.tasks);
 	const ledger = branch.some(snapshot), bins = toolPath(root), anchors = new Map<string, ReturnType<typeof todoAnchor>>();
-	const ownOf = (t: LedgerTask) => { const k = JSON.stringify([t.anchor, t.metadata?.anchor, t.metadata?.sb?.spec?.check?.run]); if (!anchors.has(k)) anchors.set(k, todoAnchor(t, bins)); return anchors.get(k); };
+	const ownOf = (t: LedgerTask) => { const k = JSON.stringify([t.anchor, t.metadata?.anchor, t.metadata?.sb?.spec?.check?.run, t.check]); if (!anchors.has(k)) anchors.set(k, todoAnchor(t, bins)); return anchors.get(k); };
 	const calls = new Map<string, Part>(), monitors = new Map<string, string>();
 	const runs: Run[] = [], rows: Run[] = [], scopes = new Map<string, Scope>(), reminded = new Set<string>();
 	let tasks: LedgerTask[] = [], anchor: string[] | undefined, briefed = false, lastClose = -1, started = false;
@@ -75,8 +76,8 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 				if (t?.status === "completed" && p && p.status !== "completed") lastClose = seq;
 				if (!t || !s || JSON.stringify(p) === JSON.stringify(t)) continue; // only todos holding a change are followed
 				if (p?.uid !== t.uid) fold(`#${t.id}`); // an id reused after a clear is another todo
-				// A change to the todo's entry, its closing included, names its changes again; a prose anchor, or a closed todo, keeps quiet.
-				else if (t.status !== "deleted" && !(t.status === "completed" && p?.status === "completed") && !ownOf(t)?.prose) cover(s, false);
+				// A change to the todo's entry, its closing included, names its changes again; a prose anchor, verdicts, or a closed todo keep quiet.
+				else if (t.status !== "deleted" && !(t.status === "completed" && p?.status === "completed") && !ownOf(t)?.prose && ownOf(t)?.verdicts === undefined) cover(s, false);
 			}
 			for (const [key, s] of scopes) if (s.task !== undefined && !tasks.some(t => t?.id === s.task && t.status !== "deleted")) fold(key);
 		}
@@ -128,18 +129,19 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 	return [...scopes].map(([key, s]) => {
 		const task = taskOf(s);
 		const last = s.changes.findLast(c => c.code) ?? s.changes.at(-1)!;
-		const own = task && ownOf(task), prose = !!own?.prose, commands = own ? own.commands : anchor;
+		const own = task && ownOf(task), prose = !!own?.prose, verdicts = own?.verdicts, commands = own ? own.commands : anchor;
 		const mine = rows.filter(r => counts(s, r));
 		const { missing, runIds } = judge(commands ?? [], runs, mine, last.seq);
 		const evidence = mine.at(-1), evidenced = !!evidence && evidence.seq > last.seq && evidence.ok;
 		const ran = prose && runs.filter(r => r.command.includes(own.text)).at(-1); // a passing run holding the whole prose anchor meets it
-		const red = prose || commands === undefined ? !evidenced && !(ran && ran.ok && ran.seq > last.seq) : missing.length > 0;
+		const red = verdicts !== undefined ? verdicts > 0 : prose || commands === undefined ? !evidenced && !(ran && ran.ok && ran.seq > last.seq) : missing.length > 0;
 		// Due while it holds a change no notice covered, unless its work waits; the session's waits when every todo in progress does.
 		const quiet = s.changes.every(c => c.named) || (task ? waits(task) : lastClose < last.seq && doing.length > 0 && doing.every(waits));
 		const handoffKey = JSON.stringify([task?.id, last.id, runIds]);
-		const handoff = own?.ledger && !prose && commands?.length && !red && runIds.length === commands.length
+		// A bound todo's runs are the ledger's own witnesses, so only an unbound one is asked to record them.
+		const handoff = own?.ledger && task && !bound(task) && !prose && commands?.length && !red && runIds.length === commands.length
 			&& Math.min(...runIds) > (mine.at(-1)?.seq ?? -1) && !reminded.has(handoffKey) ? handoffKey : undefined;
-		return { key, task: task?.id, change: last.id, seq: last.seq, anchor: commands, prose, missing, red, quiet, handoff };
+		return { key, task: task?.id, change: last.id, seq: last.seq, anchor: commands, prose, verdicts, missing, red, quiet, handoff };
 	});
 }
 

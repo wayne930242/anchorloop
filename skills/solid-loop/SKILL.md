@@ -5,7 +5,7 @@ description: Use when creating, editing, or auditing agent skills and instructio
 
 # Solid Loop
 
-Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md). Anchor on the project's validator command (here, `uv run python hooks/validate_all.py .`). Keep non-command checks in an unbound todo: clean `validate-tool-use` results when there is no validator, the no-op test for edited sections, and, for a recorded failure, a fresh-context rerun that shows the failure is gone or `rerun: n/a — <reason>` when no safe slice exists ([author-skill](playbooks/author-skill.md)).
+Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md). Anchor on the project's validator command (here, `uv run python hooks/validate_all.py .`). Non-command checks are the todo's verdicts: clean `validate-tool-use` results when there is no validator, the no-op test for edited sections, and, for a recorded failure, a fresh-context rerun that shows the failure is gone or `rerun: n/a — <reason>` when no safe slice exists ([author-skill](playbooks/author-skill.md)).
 
 The root virtue is **predictability**: each instruction sends the next run straight to the work, with no detour and no unneeded read.
 

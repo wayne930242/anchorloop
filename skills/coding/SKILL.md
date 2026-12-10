@@ -9,7 +9,7 @@ Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md) with one of the
 
 ## Anchor
 
-Use the loop's command format. Include the project's named fast or light checks (`Light checks` on a merge train). If none are named, include CI's package-wide type check and lint; name any fallback check over a minute in the reply and run it at the checkpoint. Test changed files and visible behavior. For shared code or changed exports, test every consumer and run the repository's ratchets, config sweeps, and changelog checks.
+The check's commands name the test files covering the changed files and visible behavior (`pytest -q tests/test_parser.py`) and the project's fast or light checks (`Light checks` on a merge train), else CI's package-wide type check and lint. The full suite and any slower fallback go in a release or checkpoint todo. For shared code or changed exports, test every consumer and run the repository's ratchets, config sweeps, and changelog checks.
 
 When the project has no runnable way to drive the surface, building one (launch from an empty state, drive, evidence, cleanup) is the first change, and the reply lists each setup step a stand-in environment did that the target will not. When one change carries several fixes, give each fix a test case only it turns green, and check that reverting that fix alone turns its case red.
 

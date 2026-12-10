@@ -9,7 +9,9 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export interface LedgerTask { id: number; uid?: string; subject: string; status: string; owner?: string; anchor?: string; evidence?: { ref?: unknown }[]; metadata?: { anchor?: string; waitsOn?: unknown; until?: unknown; herdr?: unknown; sb?: { spec?: { check?: { run?: unknown } } } } }
+export interface LedgerTask { id: number; uid?: string; subject: string; status: string; owner?: string; anchor?: string; check?: Check; evidence?: { ref?: unknown }[]; metadata?: { anchor?: string; waitsOn?: unknown; until?: unknown; herdr?: unknown; boundBranch?: { ref?: unknown }; sb?: { spec?: { check?: { run?: unknown } } } } }
+/** A todo's check (pi-todo-ledger CONTRACT.md, "Task check"): witnessed `commands`, `verdicts` closed by a recorded verdict, or a `runner`'s. */
+export interface Check { commands?: unknown; verdicts?: { kind?: unknown; text?: unknown }[]; recorded?: { kind?: unknown; text?: unknown; result?: unknown }[]; runner?: unknown }
 /** A run of a command, or an evidence row (with the todo it was recorded on, and whether a child reported it), at its position on the branch. */
 export interface Run { seq: number; command: string; ok: boolean; task?: number; child?: boolean }
 
@@ -67,14 +69,31 @@ export function evidenceRows(args: Record<string, unknown>, seq: number): Run[] 
 	});
 }
 
-/** A todo's own anchor, as commands, or as prose that only evidence meets; `ledger` when it is the ledger's anchor, not a check spec. */
-export function todoAnchor(t: LedgerTask, path?: string): { text: string; commands: string[]; prose: boolean; ledger: boolean } | undefined {
+/** How many of a check's verdicts lack a passing latest record (matched by kind and text). */
+const openVerdicts = (c: Check) => (Array.isArray(c.verdicts) ? c.verdicts : []).filter(v =>
+	(Array.isArray(c.recorded) ? c.recorded : []).findLast(r => r?.kind === v?.kind && r?.text === v?.text)?.result !== "pass").length;
+
+/**
+ * A todo's own anchor, as commands, or as prose that only evidence meets; `ledger` when it is the ledger's anchor, not a check spec.
+ * A todo with a `check` is read from it alone: its `commands` (never `setup`), else, for a verdict-only or a runner's check, `verdicts`,
+ * the count of its verdicts not yet recorded as passing, since no run of the agent's meets them.
+ */
+export function todoAnchor(t: LedgerTask, path?: string): { text: string; commands: string[]; prose: boolean; ledger: boolean; verdicts?: number } | undefined {
+	const check = t.check && typeof t.check === "object" ? t.check : undefined;
+	if (check) {
+		const commands = filled(check.runner) ? [] : (Array.isArray(check.commands) ? check.commands : []).filter(filled).map(squeeze);
+		const text = filled(t.anchor) ? squeeze(t.anchor) : commands.length ? commands.map(c => `\`${c}\``).join(" · ") : filled(check.runner) ? `run by ${check.runner}` : "verdicts";
+		return { text, commands, prose: false, ledger: true, ...(commands.length ? {} : { verdicts: openVerdicts(check) }) };
+	}
 	const text = [t.anchor, t.metadata?.anchor].find(filled), run = t.metadata?.sb?.spec?.check?.run;
 	const own = text ?? (filled(run) ? run : undefined);
 	if (own === undefined) return undefined;
 	const prose = readsAsProse(own, path);
 	return { text: squeeze(own), commands: prose ? [] : commandsOf(own, true), prose, ledger: !!text };
 }
+
+/** A todo bound to a branch, whose runs the ledger witnesses itself (CONTRACT.md, "Witnessed runs"), so no evidence is written by hand. */
+export const bound = (t: LedgerTask) => filled(t.metadata?.boundBranch?.ref);
 
 /** A todo whose work runs in a child: the ledger bound a child's run to it (`metadata.herdr`) and its owner is still that child. */
 export const childOwned = (t: LedgerTask) => { const name = (t.metadata?.herdr as { name?: unknown } | undefined)?.name; return filled(name) && t.owner === name; };
@@ -141,6 +160,7 @@ export interface Verdict {
 	seq: number;
 	anchor?: string[]; // `[]` for an anchor with no command, `undefined` when none was stated
 	prose?: boolean; // the todo's own anchor reads as prose, so only evidence meets it
+	verdicts?: number; // a check judged by its verdicts: how many are not recorded as passing
 	missing: string[]; // anchor commands whose latest run is before the last change or failed
 	red: boolean;
 	quiet: boolean; // noticed since the scope last re-armed, or the scope's work waits
@@ -155,7 +175,9 @@ export function notice(verdicts: readonly Verdict[]): { line: string; scopes: st
 	const [top, ...rest] = due;
 	if (!top) return undefined;
 	const named = top.missing.map(command => `\`${command}\``).join(", ");
-	let line = top.prose ? `anchorloop: the anchor of #${top.task} names no command; once it is met, record evidence for #${top.task} with todo update.`
+	const v = top.verdicts, s = v === 1 ? "" : "s";
+	let line = v ? `anchorloop: ${v} verdict${s} of #${top.task}'s check not recorded as passing; once met, record each with todo update { id: ${top.task}, verdict: { index, who, result } }.`
+		: top.prose ? `anchorloop: the anchor of #${top.task} names no command; once it is met, record evidence for #${top.task} with todo update.`
 		: !top.anchor ? `anchorloop: files changed${top.task === undefined ? "" : ` under #${top.task}`}, but no \`Anchor: <check>\` line was stated; state the check and show it passing.`
 		: `anchorloop: no passing run of ${named.length > 120 ? `${named.slice(0, 117)}...` : named} after the last change${top.task === undefined ? "" : ` under #${top.task}`}.`;
 	const name = (v: Verdict) => v.task === undefined ? "changes outside a todo" : `#${v.task}`;

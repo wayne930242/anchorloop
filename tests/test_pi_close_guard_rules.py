@@ -75,6 +75,26 @@ class TestCloseGuardRules(unittest.TestCase):
                                {"text": "Design page is open", "commands": [], "prose": True, "ledger": True},
                                {"text": "npm test", "commands": ["npm test"], "prose": False, "ledger": False}, None])
 
+    def test_a_todo_with_a_check_is_read_from_the_check(self):
+        review = {"kind": "review", "text": "fresh reviewer"}
+        record = lambda result: {**review, "who": "r", "result": result, "at": "2026-12-10T00:00:00.000Z"}
+        sb = {"sb": {"spec": {"check": {"run": "npm test"}}}}
+        got = self.call(
+            ["todoAnchor", {"id": 1, "status": "in_progress", "anchor": "`npm test` · setup: npm ci", "check": {"setup": ["npm ci"], "commands": ["make  check"]}}],
+            ["todoAnchor", {"id": 1, "status": "in_progress", "anchor": "Review verdict: fresh reviewer", "check": {"verdicts": [review]}}],
+            ["todoAnchor", {"id": 1, "status": "in_progress", "check": {"verdicts": [review], "recorded": [record("fail"), record("pass")]}}],
+            ["todoAnchor", {"id": 1, "status": "in_progress", "check": {"verdicts": [review], "recorded": [record("pass"), record("fail")]}}],
+            ["todoAnchor", {"id": 1, "status": "in_progress", "anchor": "Run by sb, outcome in metadata.sb.result", "metadata": sb,
+                            "check": {"runner": "sb", "result": "metadata.sb.result"}}],
+            ["todoAnchor", {"id": 1, "status": "in_progress", "check": {"commands": ["make check"], "verdicts": [review]}}])
+        self.assertEqual(got, [{"text": "`npm test` · setup: npm ci", "commands": ["make check"], "prose": False, "ledger": True},
+                               {"text": "Review verdict: fresh reviewer", "commands": [], "prose": False, "ledger": True, "verdicts": 1},
+                               {"text": "verdicts", "commands": [], "prose": False, "ledger": True, "verdicts": 0},
+                               {"text": "verdicts", "commands": [], "prose": False, "ledger": True, "verdicts": 1},
+                               {"text": "Run by sb, outcome in metadata.sb.result", "commands": [], "prose": False, "ledger": True, "verdicts": 0},
+                               {"text": "`make check`", "commands": ["make check"], "prose": False, "ledger": True}],
+                         "commands come from check.commands, never setup or the anchor string; a check without commands is judged by its verdicts")
+
     def test_a_change_belongs_to_the_todos_in_progress_that_are_not_a_child_s(self):
         plain = {"id": 1, "status": "in_progress"}
         anchored = {"id": 2, "status": "in_progress", "anchor": "make check"}

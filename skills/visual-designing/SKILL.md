@@ -5,7 +5,7 @@ description: Use when a person must see and approve how something looks before i
 
 # Visual Designing
 
-Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md). Before drawing, set the person's verdict on rendered frames as the anchor of an unbound todo: `pass` once every frame is accepted, `fail` with the comments otherwise, and `unknown` until they answer.
+Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md). Before drawing, set the person's verdict on rendered frames as its todo's `visual` verdict: `pass` once every frame is accepted, `fail` with the comments otherwise, and `unknown` until they answer.
 
 Draw every frame as a hand-written SVG file so revisions edit the build reference in place. Motion is animated SVG too ([motion](playbooks/motion.md)); only gesture feel or performance on a real device needs the `coding` prototype playbook.
 
