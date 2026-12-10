@@ -83,12 +83,12 @@ def bash(call_id: str, command: str, ok: bool = True) -> list[dict]:
 
 @unittest.skipUnless(shutil.which("node"), "node is required to load the pi extension")
 class TestCloseGuard(unittest.TestCase):
-    def settle(self, branch: list[dict], entries: list[dict] | None = None, ledger: bool = True, todo: bool = True, path: str = FAKE_BIN, phase=None) -> dict:
+    def settle(self, branch: list[dict], entries: list[dict] | None = None, ledger: bool = True, todo: bool = True, path: str = FAKE_BIN, phase=None, cwd=REPO) -> dict:
         """Runs the settle handler in this repository; `ledger` offers a todo tool with evidence, `todo` any todo tool at all, `phase` the ledger's answer."""
         tools = [{"name": "todo", "parameters": {"properties": {"evidence": {}} if ledger else {}}}] if todo else []
         proc = subprocess.run([shutil.which("node"), "--input-type=module", "-e", HARNESS, EXTENSION.as_uri(), json.dumps(branch), json.dumps(entries or []), json.dumps(tools),
                                json.dumps(phase)],
-                              capture_output=True, text=True, cwd=REPO, env={**os.environ, "PATH": path})
+                              capture_output=True, text=True, cwd=cwd, env={**os.environ, "PATH": path})
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return json.loads(proc.stdout.strip().splitlines()[-1])
 
@@ -646,24 +646,64 @@ class TestCloseGuard(unittest.TestCase):
     BOUND = {"id": 1, "uid": "t_a", "subject": "fix", "status": "in_progress", "anchor": "`make check`",
              "check": {"commands": ["make check"], "verdicts": [{"kind": "review", "text": "fresh reviewer"}]}, "metadata": {"boundBranch": {"repo": "/r/.git", "ref": "feat/x"}}}
     HEAD = "0123456789abcdef0123456789abcdef01234567"
+    GIT = f"{FAKE_BIN}:{os.path.dirname(shutil.which('git') or '/usr/bin/git')}"
 
     def report(self, completable: bool, **missing) -> dict:
         return {"items": {"t_a": {"phase": "shown" if completable else "armed", "bound": True, "head": self.HEAD, "completable": completable,
                                   "missing": {"commands": [], "red": [], "verdicts": [], **missing}, **({} if completable else {"reason": "refused"})}}}
 
+    def checkout(self, dirty: bool) -> Path:
+        """A repository on `feat/x` whose `src/app.py` was changed after its first commit, the change left uncommitted when `dirty`."""
+        root = Path(tempfile.mkdtemp(prefix="close-guard-repo-"))
+        git = lambda *args: subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True)
+        git("init", "-q", "-b", "feat/x")
+        (root / "src").mkdir()
+        (root / "src" / "app.py").write_text("a\n")
+        git("add", "."), git("commit", "-qm", "a")
+        (root / "src" / "app.py").write_text("b\n")
+        if not dirty:
+            git("commit", "-qam", "b")
+        return root
+
     def test_the_ledger_judges_a_bound_check(self):
         branch = [todos(self.BOUND), *edit("e1")]
-        out = self.settle(branch, phase=self.report(True))
-        self.assertIsNone(out["result"], "completable: a child's witnessed run counts, though this session ran nothing")
-        self.assertEqual(out["asked"], [{"v": 1, "session": "sess-1", "items": ["t_a"]}])
+        out = self.settle(branch, phase=self.report(True), cwd=self.checkout(dirty=False), path=self.GIT)
+        self.assertIsNone(out["result"], "committed and completable: a child's witnessed run on the new head counts, though this session ran nothing")
+        self.assertEqual(out["asked"], [{"v": 1, "session": "sess-1", "items": ["t_a"], "fresh": True}], "fresh: the guard settles right after commits")
         line = self.line(self.settle([*branch, *bash("b1", "make check")], phase=self.report(False, verdicts=[{"index": 0, "kind": "review", "text": "fresh reviewer"}]))["result"])
         self.assertIn(f'todo update {{ id: 1, verdict: {{ index, who, result, head: "{self.HEAD}" }} }}', line, "commands green, verdict open: name it with the head")
         self.assertIn("verdict 0", line)
         self.assertNotIn("make check", line)
         line = self.line(self.settle([*branch, *bash("b1", "make check")], phase=self.report(False, commands=["make check"], red=["pytest -q t.py"], runner="sb"))["result"])
-        for token in ("`make check` on the head", "failing run of new `pytest -q t.py`", "sb's passed outcome"):
+        for token in ("witnessed runs on the head of `make check`", "a witnessed failing run of new `pytest -q t.py`", "sb's passed outcome on the head"):
             self.assertIn(token, line, "the ledger's view wins over this session's green run")
         self.assertIn("refused", self.line(self.settle(branch, phase=self.report(False))["result"]), "nothing listed: the ledger's reason")
+
+    def test_completable_keeps_quiet_only_once_the_change_after_the_last_run_is_committed(self):
+        dirty, clean = self.checkout(dirty=True), self.checkout(dirty=False)
+        after = [todos(self.BOUND), *bash("b0", "make check"), *edit("e1")]
+        line = self.line(self.settle(after, phase=self.report(True), cwd=dirty, path=self.GIT)["result"])
+        self.assertIn("no passing run of `make check` after the last change under #1", line, "head unchanged, so completable; the edit is still unrun")
+        self.assertIn("commit", line)
+        self.assertIsNone(self.settle(after, phase=self.report(True), cwd=clean, path=self.GIT)["result"], "committed, and the ledger asked fresh still completes it")
+        self.assertIsNone(self.settle([todos(self.BOUND), *edit("e1"), *bash("b1", "make check")], phase=self.report(True), cwd=dirty, path=self.GIT)["result"],
+                          "no change after the last passing run")
+        self.assertIn("`make check`", self.line(self.settle(after, phase=self.report(True), cwd=clean)["result"]), "git unreadable: not known committed")
+
+    def test_a_long_line_keeps_the_head_and_the_also_list_whole(self):
+        long = "uv run --with pytest pytest -q tests/test_pi_close_guard_rules.py"
+        other = {"id": 3, "uid": "t_c", "subject": "other", "status": "in_progress", "anchor": "make check"}
+        report = self.report(False, commands=[long, long + " -x"], verdicts=[{"index": 0, "kind": "review", "text": "fresh reviewer"}])
+        line = self.line(self.settle([todos(self.BOUND, other), *edit("e1")], phase=report)["result"])
+        self.assertIn(f'head: "{self.HEAD}" }} }}', line)
+        self.assertTrue(line.endswith(" Also: #3."), line)
+
+    def test_a_reply_outside_the_contract_is_no_answer(self):
+        bad = ({"completable": "yes"}, {"completable": False, "missing": {"verdicts": [None]}}, {"completable": False, "missing": {"commands": "x"}},
+               {"completable": True, "missing": 5}, {"completable": False, "head": 7}, None, [1])
+        for phase in [*({"items": {"t_a": r}} for r in bad), {"items": [1]}, {"items": "x"}, {"completable": True}]:
+            with self.subTest(phase=phase):
+                self.assertIn("no passing run of `make check` after the last change under #1", self.line(self.settle([todos(self.BOUND), *edit("e1")], phase=phase)["result"]))
 
     def test_without_the_ledger_s_answer_a_bound_check_is_read_from_the_branch(self):
         verdicts_only = {**self.BOUND, "anchor": "Review verdict: fresh reviewer", "check": {"verdicts": self.BOUND["check"]["verdicts"]}}
@@ -677,6 +717,15 @@ class TestCloseGuard(unittest.TestCase):
         out = self.settle([todos(unbound), *edit("e1")], phase=self.report(True))
         self.assertEqual(out["asked"], [], "the ledger does not witness an unbound todo, so it is not asked")
         self.assertIn("verdict: { index, who, result } }", self.line(out["result"]))
+
+    def test_a_bound_todo_without_a_uid_gets_its_branch_head_in_the_verdict_line(self):
+        repo = self.checkout(dirty=False)
+        sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "feat/x"], capture_output=True, text=True, check=True).stdout.strip()
+        task = {k: v for k, v in self.BOUND.items() if k != "uid"} | {"check": {"verdicts": self.BOUND["check"]["verdicts"]},
+                                                                      "metadata": {"boundBranch": {"repo": str(repo / ".git"), "ref": "feat/x"}}}
+        out = self.settle([todos(task), *edit("e1")], phase=self.report(True), cwd=repo, path=self.GIT)
+        self.assertEqual(out["asked"], [], "no uid to ask by")
+        self.assertIn(f'verdict: {{ index, who, result, head: "{sha}" }} }}', self.line(out["result"]))
 
     def test_a_ledger_that_never_answers_is_waited_on_six_seconds_at_most(self):
         start = time.monotonic()

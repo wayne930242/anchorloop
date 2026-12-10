@@ -2,14 +2,14 @@
  * The close guard's rules (pi/close-guard.ts): how an anchor's text becomes commands, which todo a change belongs to, which paths
  * are reports rather than changes, when a todo waits, how a scope's checks stand against its last change, and the notice's words.
  * `repoRoot`,
- * `readsAsProse` and `loopSkill` read the filesystem, `isReport` the home directory, `waits` the clock; the rest are pure.
+ * `readsAsProse` and `loopSkill` read the filesystem, `isReport` and `absolute` the home directory, `waits` the clock; the rest are pure.
  */
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export interface LedgerTask { id: number; uid?: string; subject: string; status: string; owner?: string; anchor?: string; check?: Check; evidence?: { ref?: unknown }[]; metadata?: { anchor?: string; waitsOn?: unknown; until?: unknown; herdr?: unknown; boundBranch?: { ref?: unknown }; sb?: { spec?: { check?: { run?: unknown } } } } }
+export interface LedgerTask { id: number; uid?: string; subject: string; status: string; owner?: string; anchor?: string; check?: Check; evidence?: { ref?: unknown }[]; metadata?: { anchor?: string; waitsOn?: unknown; until?: unknown; herdr?: unknown; boundBranch?: { repo?: unknown; ref?: unknown }; sb?: { spec?: { check?: { run?: unknown } } } } }
 /** A todo's check (pi-todo-ledger CONTRACT.md, "Task check"): witnessed `commands`, `verdicts` closed by a recorded verdict, or a `runner`'s. */
 export interface Check { commands?: unknown; verdicts?: { kind?: unknown; text?: unknown }[]; recorded?: { kind?: unknown; text?: unknown; result?: unknown }[]; runner?: unknown }
 /** A run of a command, or an evidence row (with the todo it was recorded on, and whether a child reported it), at its position on the branch. */
@@ -94,6 +94,9 @@ export function todoAnchor(t: LedgerTask, path?: string): { text: string; comman
 
 /** A todo bound to a branch, whose runs the ledger witnesses itself (CONTRACT.md, "Witnessed runs"), so no evidence is written by hand. */
 export const bound = (t: LedgerTask) => filled(t.metadata?.boundBranch?.ref);
+/** The binding of a bound todo with a check, which the ledger judges and whose verdicts name the head they judged. */
+export const binding = (t: LedgerTask) => bound(t) && t.check && typeof t.check === "object"
+	? { repo: String(t.metadata?.boundBranch?.repo ?? ""), ref: String(t.metadata?.boundBranch?.ref) } : undefined;
 
 /** A todo whose work runs in a child: the ledger bound a child's run to it (`metadata.herdr`) and its owner is still that child. */
 export const childOwned = (t: LedgerTask) => { const name = (t.metadata?.herdr as { name?: unknown } | undefined)?.name; return filled(name) && t.owner === name; };
@@ -127,10 +130,12 @@ export const toolPath = (root: string) => [process.env.PATH ?? "", join(root, ".
 export function repoRoot(cwd: string): string {
 	for (let dir = resolve(cwd); ; dir = dirname(dir)) if (existsSync(join(dir, ".git"))) return dir; else if (dirname(dir) === dir) return resolve(cwd);
 }
+/** A tool's path as an absolute one, `~` read as the home directory. */
+export const absolute = (path: string, cwd: string) => resolve(cwd, path.replace(/^~(?=\/|$)/, homedir()));
 /** A report or plan: a prose file outside the repository, or under a `scratch/`, `tmp/` or `*reviews/` directory of it. */
 export function isReport(path: string, cwd: string, root: string): boolean {
 	if (!isProse(path)) return false;
-	const abs = resolve(cwd, path.replace(/^~(?=\/|$)/, homedir())), inside = relative(root, abs);
+	const abs = absolute(path, cwd), inside = relative(root, abs);
 	return inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside) || /(?:^|\/)(?:scratch|tmp|[\w.-]*reviews)\//i.test(inside);
 }
 
@@ -157,8 +162,11 @@ export interface Verdict {
 	key: string; // `#<id>` for a todo, `session` for changes made with no todo in progress; judged only once the loop started
 	task?: number;
 	uid?: string;
-	bound?: boolean; // a branch-bound todo with a check, which the ledger judges (support/ledger-phase.ts)
+	bind?: { repo: string; ref: string }; // a branch-bound todo with a check, which the ledger judges (support/ledger-phase.ts)
+	paths?: string[]; // the absolute paths of the scope's changes
 	phase?: Lacks; // what the ledger found its check lacking, when it answered
+	head?: string; // the bound branch's head, read when the ledger did not answer
+	uncommitted?: boolean; // the ledger would complete it, but a change of the scope is not committed
 	change: string; // the id of the entry that recorded the scope's last change
 	seq: number;
 	anchor?: string[]; // `[]` for an anchor with no command, `undefined` when none was stated
@@ -174,15 +182,15 @@ export interface Verdict {
 export interface Lacks { commands: string[]; red: string[]; verdicts: number[]; runner?: string; head?: string; reason?: string }
 
 export const trim = (line: string) => line.length > 200 ? `${line.slice(0, 197)}...` : line;
-const ticked = (commands: readonly string[]) => { const s = commands.map(c => `\`${c}\``).join(", "); return s.length > 100 ? `${s.slice(0, 97)}...` : s; };
+const ticked = (commands: readonly string[], max: number) => { const s = commands.map(c => `\`${c}\``).join(", "); return s.length > max ? `${s.slice(0, Math.max(0, max - 3))}...` : s; };
+const verdictCall = (task: number | undefined, bind: unknown, head?: string) => `todo update { id: ${task}, verdict: { index, who, result${bind ? head ? `, head: "${head}"` : ", head" : ""} } }`;
 
-/** The line for a bound todo the ledger would not complete: each thing its check lacks, else the ledger's reason. */
-function lacking(task: number | undefined, p: Lacks): string {
-	const s = p.verdicts.length === 1 ? "" : "s", head = p.head ? `head: "${p.head}"` : "head";
-	const parts = [p.commands.length && `no witnessed passing run of ${ticked(p.commands)} on the head`, p.red.length && `no witnessed failing run of new ${ticked(p.red)}`,
-		p.runner && `${p.runner}'s passed outcome on the head is missing`,
-		p.verdicts.length && `record verdict${s} ${p.verdicts.join(", ")} with todo update { id: ${task}, verdict: { index, who, result, ${head} } }`].filter(Boolean);
-	return `anchorloop: #${task} cannot complete yet: ${parts.length ? parts.join("; ") : squeeze((p.reason ?? "the ledger refused it").replace(/\s+/g, " "))}.`;
+/** The line for a bound todo the ledger would not complete: each thing its check lacks, lists cut to `max`, else the ledger's reason. */
+function lacking(task: number | undefined, p: Lacks, max: number): string {
+	const s = p.verdicts.length === 1 ? "" : "s";
+	const parts = [p.verdicts.length && `verdict${s} ${p.verdicts.join(", ")}, record by ${verdictCall(task, true, p.head)}`, p.runner && `${p.runner}'s passed outcome on the head`,
+		p.commands.length && `witnessed runs on the head of ${ticked(p.commands, max)}`, p.red.length && `a witnessed failing run of new ${ticked(p.red, max)}`].filter(Boolean);
+	return parts.length ? `anchorloop: #${task} lacks: ${parts.join("; ")}.` : `anchorloop: #${task} cannot complete: ${squeeze((p.reason ?? "the ledger refused it").replace(/\s+/g, " ")).slice(0, max)}.`;
 }
 
 /** The one-line notice for the scopes still due, and the scopes it covers, or `undefined` when the run may close as it stands. */
@@ -190,15 +198,17 @@ export function notice(verdicts: readonly Verdict[]): { line: string; scopes: st
 	const due = verdicts.filter(v => v.red && !v.quiet).sort((a, b) => b.seq - a.seq);
 	const [top, ...rest] = due;
 	if (!top) return undefined;
-	const named = top.missing.map(command => `\`${command}\``).join(", ");
-	const v = top.verdicts, s = v === 1 ? "" : "s";
-	let line = top.phase ? lacking(top.task, top.phase)
-		: v ? `anchorloop: ${v} verdict${s} of #${top.task}'s check not recorded as passing; once met, record each with todo update { id: ${top.task}, verdict: { index, who, result${top.bound ? ", head" : ""} } }.`
+	const v = top.verdicts, s = v === 1 ? "" : "s", under = top.task === undefined ? "" : ` under #${top.task}`;
+	const body = (max: number) => top.phase ? lacking(top.task, top.phase, max)
+		: v ? `anchorloop: ${v} verdict${s} of #${top.task}'s check not recorded as passing; once met, record each with ${verdictCall(top.task, top.bind, top.head)}.`
 		: top.prose ? `anchorloop: the anchor of #${top.task} names no command; once it is met, record evidence for #${top.task} with todo update.`
-		: !top.anchor ? `anchorloop: files changed${top.task === undefined ? "" : ` under #${top.task}`}, but no \`Anchor: <check>\` line was stated; state the check and show it passing.`
-		: `anchorloop: no passing run of ${named.length > 120 ? `${named.slice(0, 117)}...` : named} after the last change${top.task === undefined ? "" : ` under #${top.task}`}.`;
+		: !top.anchor ? `anchorloop: files changed${under}, but no \`Anchor: <check>\` line was stated; state the check and show it passing.`
+		: `anchorloop: no passing run of ${ticked(top.missing, max)} after the last change${under}${top.uncommitted ? "; commit the change and run it on the new head" : ""}.`;
 	const name = (v: Verdict) => v.task === undefined ? "changes outside a todo" : `#${v.task}`;
-	if (rest.length) line += ` Also: ${rest.map(name).join(", ")}.`;
+	const also = rest.length ? ` Also: ${rest.map(name).join(", ")}.` : "";
+	// Command lists give way first, so the head a verdict names and the `Also:` list stay whole.
+	let max = 120, line = body(max) + also;
+	while (line.length > 200 && max > 3) max = Math.max(3, max - (line.length - 200)), line = body(max) + also;
 	return { line: trim(line), scopes: due.map(v => v.key), names: due.map(name).join(", "), change: top.change };
 }
 

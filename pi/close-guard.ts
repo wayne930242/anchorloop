@@ -9,15 +9,15 @@
  * answer judges (support/ledger-phase.ts).
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { anchorLine, bound, callAnchor, changeScopes, childOwned, closing, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, loopSkill, NOTICE_TYPE, repoRoot,
-	type Run, squeeze, todoAnchor, toolPath, type Verdict, waits } from "./support/close-guard-rules.ts";
+import { absolute, anchorLine, binding, bound, callAnchor, changeScopes, childOwned, closing, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, loopSkill,
+	NOTICE_TYPE, repoRoot, type Run, squeeze, todoAnchor, toolPath, type Verdict, waits } from "./support/close-guard-rules.ts";
 import { type Entry, type Part, partsOf, textOf } from "./support/branch-entries.ts";
-import { applyPhase, askPhase, judgedByLedger } from "./support/ledger-phase.ts";
+import { judgeBound } from "./support/ledger-phase.ts";
 
 export { NOTICE_TYPE };
 
 /** One change of this session: `named` once a notice covered it, and born named while a notice covers its scope's current stretch. */
-type Change = { seq: number; id: string; code: boolean; named: boolean };
+type Change = { seq: number; id: string; code: boolean; named: boolean; path: string };
 /** A scope's changes, and whether a notice covers its current stretch (until a passing run, or its todo's entry changes). */
 type Scope = { task?: number; changes: Change[]; covered: boolean };
 
@@ -102,7 +102,7 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 				for (const task of changeScopes(tasks)) {
 					const key = task === undefined ? "session" : `#${task}`;
 					const s = scopes.get(key) ?? { task, changes: [], covered: false };
-					s.changes.push({ seq, id: entry.id ?? `#${seq}`, code: !isProse(path), named: s.covered });
+					s.changes.push({ seq, id: entry.id ?? `#${seq}`, code: !isProse(path), named: s.covered, path: absolute(path, cwd) });
 					scopes.set(key, s);
 				}
 			} else if (part.name === "bash" && typeof args?.command === "string") {
@@ -132,19 +132,19 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 		// A bound todo's runs are the ledger's own witnesses, so only an unbound one is asked to record them.
 		const handoff = own?.ledger && task && !bound(task) && !prose && commands?.length && !red && runIds.length === commands.length
 			&& Math.min(...runIds) > (mine.at(-1)?.seq ?? -1) && !reminded.has(handoffKey) ? handoffKey : undefined;
-		return { key, task: task?.id, uid: task?.uid, bound: !!task && judgedByLedger(task), change: last.id, seq: last.seq, anchor: commands, prose, verdicts, missing, red, quiet, handoff };
+		return { key, task: task?.id, uid: task?.uid, bind: task && binding(task), paths: [...new Set(s.changes.map(c => c.path))], change: last.id, seq: last.seq, anchor: commands, prose,
+			verdicts, missing, red, quiet, handoff };
 	});
 }
 
 export default function closeGuard(pi: ExtensionAPI) {
 	pi.on("agent_before_settle", (event, ctx) => {
-		const verdicts = read(ctx.sessionManager.getBranch() as Entry[], ctx.cwd);
-		const asked = verdicts.filter(v => v.bound && !v.quiet); // the ledger judges a bound check (async); unanswered, the branch's reading stands
-		const settle = (judged: Verdict[]) => {
+		const close = (judged: Verdict[]) => {
 			const entry = closing(judged, pi.getAllTools().some(t => t.name === "todo" && t.parameters.properties?.evidence));
 			return entry ? { entries: [...event.entries, entry] } : undefined;
 		};
-		return asked.length ? askPhase(pi.events, ctx.sessionManager.getSessionId(), asked.map(v => v.uid!))
-			.then(reports => settle(reports ? verdicts.map(v => asked.includes(v) ? applyPhase(v, reports[v.uid!]) : v) : verdicts)) : settle(verdicts);
+		// A bound check is the ledger's to judge, so the settle waits on its answer, at most six seconds; otherwise it is synchronous.
+		const judged = judgeBound(read(ctx.sessionManager.getBranch() as Entry[], ctx.cwd), pi.events, () => ctx.sessionManager.getSessionId());
+		return Array.isArray(judged) ? close(judged) : judged.then(close);
 	});
 }
