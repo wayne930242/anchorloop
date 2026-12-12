@@ -29,7 +29,7 @@ The project skill holds every concrete check, found by these headings exactly as
 | `## Train assembly` | owner | Project steps after the cars are merged and before the gates (migration reordering, snapshots). |
 | `## Full gates` | owner | The heavy checks, which depend on the clock (run at low load), how to find the guilty car on red, and which failures may be rerun as flakes. |
 | `## Merge` | owner | How the train enters the integration branch. |
-| `## Post-merge` | owner | What to watch after the merge, how to confirm the release, who closes tickets. |
+| `## Post-merge` | owner | What to watch after the merge, how to confirm the release, and the ticket closer's steps. |
 | `## Deploy` | owner | Stage `deploy`: how the train reaches each target, in what order, what a target needs beyond the slip's `auth`, how a failed one is rolled back. |
 | `## Deploy verify` | owner | Stage `deploy`: what shows a target runs the train's own version. |
 | `## Acceptance` | coordinator | Which kinds of `accept` apply to which cars, where and how each is run, and whether a delta since the accepted head is allowed. The owner does not run it. |
@@ -59,4 +59,4 @@ A train runs the app's `stages` in order (`merge`, then optionally `deploy`):
 
 ## After the train
 
-When a car has no stage left, tell its coordinator through the handoff route: "landed in `<version>`, your commit is `<sha>`". Where the host takes each car's outcome as a state (landed, returned, dropped) and sends the notice itself, set the state and wait for the host's delivery report before the step ends. The coordinator closes the ticket under the project's instructions; the owner closes it only when the coordinator's session is gone. When the queue is empty and no stage runs, escalate `idle` and let the host close the owner.
+When a car has no stage left, tell its coordinator through the handoff route: "landed in `<version>`, your commit is `<sha>`". Where the host takes each car's outcome as a state (landed, returned, dropped) and sends the notice itself, set the state and wait for the host's delivery report before the step ends. Close the ticket through the Handoff route's designated closer. By default the coordinator closes; the owner substitutes only if the coordinator's session is gone. When the queue is empty and no stage runs, escalate `idle` and let the host close the owner.

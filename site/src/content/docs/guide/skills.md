@@ -39,6 +39,8 @@ flowchart LR
   coding -.->|"spec first: decide"| grilling
   writing -.->|"draft"| grilling
   grilling -.-> domain["domain-modeling"]
+  coordinating -->|"new screen or layout"| visual
+  visual -->|"accepted frames"| coding
   visual["visual-designing"] -.->|"review pages"| feedback["human-feedback"]
   feedback -.->|"friction"| solid
 ```
@@ -55,7 +57,7 @@ A playbook has an ownership line, numbered steps, and a `Reply:` line that sets 
 | `inspecting` | Every scoped item has a verdict and its evidence. | `diff-review`, `qa-release` |
 | `answering` | Every material claim carries its source and evidence grade. | `explain`, `compare` |
 | `writing` | A reader without the conversation's context: a fresh subagent can say what the text asks of its reader. | `draft`, `tighten`, `comments`, `pr-description` |
-| `visual-designing` | The person's verdict on rendered frames. | `compare`, `refine`, `motion` |
+| `visual-designing` | The person's `visual` pass on rendered frames. The build starts from the accepted frames' path. | `compare`, `refine`, `motion` |
 | `coordinating` | The plan closed: every task complete on its promised outcome or reported blocked, every checkpoint's anchor passing on the tree it accepted, every child accounted for. | None; six seams a host binds |
 | `integrating` | The full gates passed once on the exact merged head, the review of that head holds P0=0 and P1=0, every car's approval is quoted. | `receive-car`, `train`, `urgent-car` |
 | `deploying` | Each target runs the version that was shipped, read from the target, with its approval quoted. | `deploy`, `rollback` |

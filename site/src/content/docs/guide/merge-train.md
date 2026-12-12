@@ -68,7 +68,7 @@ An unbound seam takes its default: the session is its own batch owner and record
 
 | Seam | Decides |
 | --- | --- |
-| Handoff route | How a car slip reaches the batch owner and how answers come back. |
+| Handoff route | How a car slip reaches the batch owner and how answers come back, and who closes landed tickets. |
 | Batch owner | Who assembles, gates, merges, and deploys, and where its worktrees live. |
 | Approval | Who authorizes a merge and each deploy target. |
 | Record | Where the ledger lives. |
@@ -93,7 +93,7 @@ When one is missing, the owner does not depart and escalates `blocked`, because 
 | `Train assembly` | Project steps after the cars are merged and before the gates, such as migration reordering. |
 | `Full gates` | The heavy checks, how to find the guilty car on red, and which failures may be rerun as flakes. |
 | `Merge` | How the train enters the integration branch. |
-| `Post-merge` | What to watch after the merge, and who closes tickets. |
+| `Post-merge` | What to watch after the merge, and the steps for closing tickets. |
 | `Deploy` | Stage `deploy`: how the train reaches each target, in what order, and how a failed one is rolled back. |
 | `Deploy verify` | Stage `deploy`: what shows a target runs the train's own version. |
 | `Acceptance` | Which kinds of `accept` apply to which cars, and where each is run. The owner does not run it. |
@@ -107,5 +107,5 @@ Settings keys are `base`, `stages` (`merge` first, then optionally `deploy`), `a
 ## After the train
 
 When a car has no stage left, its coordinator is told: "landed in `<version>`, your commit is `<sha>`".
-The coordinator closes the ticket under the project's instructions; the owner closes it only when the coordinator's session is gone.
+The Handoff route can name a ticket closer, such as the work-order writer. By default the coordinator closes; the owner substitutes only if the coordinator's session is gone.
 When the queue is empty and no stage runs, the owner escalates `idle` and the host closes it.

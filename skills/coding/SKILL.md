@@ -5,7 +5,7 @@ description: Use when changing source code or its tests, such as fixing a bug, a
 
 # Coding
 
-Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md) with one of the playbooks below. Return to the goal line when user intent or observable behavior changes, and name in the reply any behavior the requirement leaves open.
+Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md) with one of the playbooks below. **Before a screen:** for a new screen or changed layout, require the person's `visual` pass and the accepted frames' path before the first edit; otherwise return to `visual-designing`. Return to the goal line when user intent or observable behavior changes, and name in the reply any behavior the requirement leaves open.
 
 ## Anchor
 

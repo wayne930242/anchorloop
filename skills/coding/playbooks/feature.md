@@ -1,6 +1,6 @@
 # Feature
 
-**You own the design.**
+**You own the code design.** Build a screen against the accepted frames; compare one screenshot per frame.
 
 1. Read every file the change touches and name the data shape and its organizing structure before any logic; a domain with many branches gets types that make invalid states unrepresentable. Build first what every later step leans on, such as test infrastructure and shared types.
 2. When the change crosses a module, settle its interface first: write two or three real call sites and derive the signatures from them. Place the seam at an existing boundary, add one only for real variation, hide invariants and ordering behind it, make it the test surface, and validate only where untrusted input enters. Screen the shape against [design-red-flags](../references/design-red-flags.md). With no precedent and a costly-to-reverse choice, compare two shapes on depth, locality, compatibility, and testability, or settle it with `prototype`; a user-owned trade-off goes to the user.

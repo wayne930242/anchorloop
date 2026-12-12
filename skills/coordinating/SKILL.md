@@ -32,7 +32,7 @@ One task per unit of work, written before its child starts:
 - **Outcome**: what the task promises (branch ready, car landed, deployed). A child's exit, a passing check, a finished review, and a landed change are distinct facts; the task completes only on its own.
 - **Owner**: the child, or you.
 - **Dependencies**: the tasks whose output or landed change it needs. Serialize only on a real dependency or shared files; run the rest in parallel within capacity. For three or more near-identical units, run one through brief, report, and check first.
-- **Anchor**: the lightest check that fails today. Set it as the task's check before the child starts.
+- **Anchor**: the lightest check that fails today. For a new screen or changed layout, the design task's check is the person's `visual` verdict. Block a separate build task on that pass and name the accepted frames' path in its brief.
 - **Checkpoint**: `own`, or the checkpoint task that accepts it.
 - **Detail**: the app, a parallel writer's isolated checkout, and the exact path of any artifact a dependent reads.
 - **Wait**: a task waiting on a person or a time names it in the plan, and a scheduled check of yours ends the wait, so no stale notice wakes you.
@@ -47,17 +47,16 @@ Give each checkpoint that anchorloop's Delegation and Review require its own tas
 
 Before offering the user a choice, read the owning app's instructions and its architecture and UI rules, drop the options they forbid, and quote the rule that settles a design in the brief. Ask the approver before blocked work: a requirement is unclear or contradicts the architecture, or a step needs authorization (a shared merge, a deploy). Otherwise start the ready tasks and revise the plan without asking for confirmation.
 
-Start each child on its role's entry skill:
+Choose the entry skill by task; the host supplies the role.
 
-| Role | Entry skill |
-|---|---|
-| worker | `coding` |
-| writer, for prose (a `worker` where the host has no writer role) | `writing` |
-| reader, a fresh read of prose that reports and never edits | `inspecting` |
-| reviewer | `inspecting` |
-| scout | `investigating` |
-| child that coordinates | `coordinating` |
-| planner | `coordinating`, stopping after section 3 with the plan as its report |
+| Task | Role | Entry skill |
+|---|---|---|
+| Design a new screen or changed layout | designer, else worker | `visual-designing` |
+| Build accepted frames or change code | worker | `coding` |
+| Write prose | writer, else worker | `writing` |
+| Read prose without editing or review a change | reader or reviewer, respectively | `inspecting` |
+| Investigate | scout | `investigating` |
+| Coordinate or plan | coordinator or planner | `coordinating` (planner returns the plan after section 3) |
 
 Write the brief in English by [agent-terse](../agent-terse/SKILL.md)'s fields, and add the entry skill, the `Anchor:` line, the checkpoints you keep, and a stop condition. End it with: when a decision its quoted authorizations do not cover is needed, or a rule it follows says to ask first, return the question through the result route and stop.
 

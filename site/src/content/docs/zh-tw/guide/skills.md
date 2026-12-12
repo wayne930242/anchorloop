@@ -39,6 +39,8 @@ flowchart LR
   coding -.->|"先寫 spec：decide"| grilling
   writing -.->|"draft"| grilling
   grilling -.-> domain["domain-modeling"]
+  coordinating -->|"新增畫面或變更版面"| visual
+  visual -->|"已核准的畫面稿"| coding
   visual["visual-designing"] -.->|"複查頁"| feedback["human-feedback"]
   feedback -.->|"friction"| solid
 ```
@@ -55,7 +57,7 @@ flowchart LR
 | `inspecting` | 範圍內每一項都有結論與證據。 | `diff-review`、`qa-release` |
 | `answering` | 每個重要主張都附出處與證據等級。 | `explain`、`compare` |
 | `writing` | 一位沒有對話脈絡的讀者：全新的 subagent 能說出這段文字要讀者做什麼。 | `draft`、`tighten`、`comments`、`pr-description` |
-| `visual-designing` | 人對已渲染畫面的結論。 | `compare`、`refine`、`motion` |
+| `visual-designing` | 由人查看畫面稿，記下 `visual` 通過與否。通過後，實作者依交接的路徑取得核准稿。 | `compare`、`refine`、`motion` |
 | `coordinating` | 計畫關閉：每一項都在承諾的結果上完成或回報卡住、每個檢查點的 anchor 在它接收的那棵樹上通過、每個子代理都有交代。 | 無；宿主綁定的六個 seam |
 | `integrating` | 完整 gate 在實際合併的那個 head 上通過一次、該 head 的 review 為 P0=0 且 P1=0、每節車廂的核准都有引述。 | `receive-car`、`train`、`urgent-car` |
 | `deploying` | 每個目標都在跑已發出的版本，從目標讀出，並附核准的引述。 | `deploy`、`rollback` |

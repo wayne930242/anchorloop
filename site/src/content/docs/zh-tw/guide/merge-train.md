@@ -68,7 +68,7 @@ job 綠燈、請求被接受，或 monitor 結束，都不算完成。
 
 | Seam | 決定什麼 |
 | --- | --- |
-| Handoff route | 車廂單怎麼送到 batch owner，答覆怎麼回來。 |
+| Handoff route | 車廂單怎麼送到 batch owner，答覆怎麼回來，以及車廂落地後誰關票。 |
 | Batch owner | 誰組裝、跑 gate、合併與部署，以及它的 worktree 放在哪裡。 |
 | Approval | 誰核准合併，以及每個部署目標。 |
 | Record | 帳本放在哪裡。 |
@@ -93,7 +93,7 @@ host 在 session 指令裡用一段 `## Seam bindings` 綁定它們，每個 sea
 | `Train assembly` | 車廂合併之後、gate 之前的專案步驟，例如 migration 重新排序。 |
 | `Full gates` | 重量級檢查、紅燈時怎麼找出肇事的車廂，以及哪些失敗可以當成 flake 重跑。 |
 | `Merge` | 列車怎麼進入整合 branch。 |
-| `Post-merge` | 合併後要盯什麼，以及誰來關票。 |
+| `Post-merge` | 合併後要盯什麼，以及關票的步驟。 |
 | `Deploy` | `deploy` 階段：列車怎麼到達每個目標、順序，以及失敗的目標怎麼 rollback。 |
 | `Deploy verify` | `deploy` 階段：什麼能證明目標跑的是這班列車的版本。 |
 | `Acceptance` | 哪些種類的 `accept` 適用於哪些車廂，以及各在哪裡執行。owner 不執行它。 |
@@ -107,5 +107,5 @@ host 在 session 指令裡用一段 `## Seam bindings` 綁定它們，每個 sea
 ## 列車之後
 
 車廂沒有剩下的階段時，會通知它的協調者：「landed in `<version>`, your commit is `<sha>`」。
-協調者依專案指示關票；只有協調者的工作階段已結束，才由整合員代為關票。
+Handoff route 可指定關票的人，例如工單的寫入者。預設由協調者關票；只有協調者的工作階段已結束，才由整合員代為關票。
 佇列清空、也沒有階段在跑時，owner 升級為 `idle`，由 host 關閉它。

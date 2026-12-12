@@ -12,7 +12,7 @@ Turn a person's reaction to working output into an evidence-backed root cause an
 - **Detected:** a person reacts to working code, design, or documentation. Invoke on the reaction itself, before answering it.
 - **Invited:** verification covers UI or a human-use scenario and the user accepted a feedback pass. When screenshots can show the result, run [uat](playbooks/uat.md); otherwise name the real interface and the flows to operate, then collect what the person observed.
 
-Route a crash or reproducible failure to the `coding` bug-fix playbook and a request for new behavior to its feature playbook. A reaction with no identifiable target may be venting; ask whether the user wants it investigated.
+Route a new screen or changed layout to `visual-designing` first. Use `coding`'s bug-fix playbook for a reproducible failure and its feature playbook for other new behavior. A reaction with no identifiable target may be venting; ask whether the user wants it investigated.
 
 ## 2. Diagnose
 

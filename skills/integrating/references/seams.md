@@ -9,7 +9,7 @@ A host can check the procedure it binds by the `merge-train-contract` value in t
 The session's instructions and the project's instructions each hold at most one block. Each line binds one seam to a mechanism; a seam the block leaves out keeps its default:
 
     ## Seam bindings
-    - Handoff route: <how a car slip reaches the batch owner and how its answers come back>
+    - Handoff route: <how a car slip reaches the batch owner and how answers come back, and who closes landed tickets>
     - Batch owner: <who assembles, gates, and merges a batch, and how it is named and closed>
     - Approval: <who authorizes a merge and each deploy target, and how their words reach the slip>
     - Record: <where the ledger lives>
@@ -32,7 +32,7 @@ Read the block before the first step. When both hold a block, the session's line
 
 | Seam | Decides | Default when unbound |
 |---|---|---|
-| Handoff route | How a car slip reaches the batch owner; how the train number, a returned car, and the landed notice reach the coordinator. The owner may instead hand each car's outcome to the host as a state and wait for the host's delivery report. | The session is its own coordinator and batch owner: it writes each slip into the ledger and answers itself. It awaits no other coordinator and sends each notice itself. |
+| Handoff route | How a car slip reaches the batch owner; how the train number, a returned car, and the landed notice reach the coordinator; who closes each landed ticket (e.g. the work-order writer). The owner may instead hand each car's outcome to the host as a state and wait for the host's delivery report. | The session is its own coordinator and batch owner: it writes each slip into the ledger and answers itself. As coordinator it sends each notice and closes each landed ticket. |
 | Batch owner | Who receives cars, assembles, gates, merges, and deploys, where its train worktrees live, and how it is named and closed. It may schedule trains and give each departed train to a session of its own, which then owns it to the end. | The session itself, in a worktree `<repo>-train-<code>` under the worktree root the session's instructions name, else a sibling directory of the git root. It closes when its ledger holds no open train. |
 | Approval | Who authorizes a merge to the integration branch and each deploy target, and how the words reach the slip's `auth`. | The user. The session asks one question round naming the integration branch, `pre-dev/<code>` where `Merge` pushes it, `base` when Settings leave it unnamed, and every deploy target the cars list, and quotes the reply in `auth`. Every target is `strict`. |
 | Record | Where the ledger lives: one file per app, or an index per app and one file per train. | `scratch/trains/<app>.json` under the git root (`<app>` is the repository's name when it has one app). It is machine-local state: stage files by name and keep it out of commits. |
