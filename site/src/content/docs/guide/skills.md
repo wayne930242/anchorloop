@@ -39,9 +39,9 @@ flowchart LR
   coding -.->|"spec first: decide"| grilling
   writing -.->|"draft"| grilling
   grilling -.-> domain["domain-modeling"]
+  visual["visual-designing"] -.->|"review pages"| feedback["human-feedback"]
   coordinating -->|"new screen or layout"| visual
   visual -->|"accepted frames"| coding
-  visual["visual-designing"] -.->|"review pages"| feedback["human-feedback"]
   feedback -.->|"friction"| solid
 ```
 

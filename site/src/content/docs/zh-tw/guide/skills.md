@@ -39,9 +39,9 @@ flowchart LR
   coding -.->|"先寫 spec：decide"| grilling
   writing -.->|"draft"| grilling
   grilling -.-> domain["domain-modeling"]
+  visual["visual-designing"] -.->|"複查頁"| feedback["human-feedback"]
   coordinating -->|"新增畫面或變更版面"| visual
   visual -->|"已核准的畫面稿"| coding
-  visual["visual-designing"] -.->|"複查頁"| feedback["human-feedback"]
   feedback -.->|"friction"| solid
 ```
 
