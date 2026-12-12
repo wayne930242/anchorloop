@@ -68,6 +68,11 @@ def todos(*tasks: dict) -> dict:
     return {"type": "custom", "id": f"s{abs(hash(json.dumps(tasks))) % 10**8}", "customType": "todo/v1", "data": {"v": 1, "tasks": list(tasks), "nextId": 9}}
 
 
+def delta(base: dict, entry_id: str, *changes: dict) -> dict:
+    return {"type": "custom", "id": entry_id, "customType": "todo/delta-v1",
+            "data": {"v": 1, "base": base["id"], "changes": list(changes), "sessionId": "sess-1", "nextId": 9}}
+
+
 def edit(call_id: str, path: str = "src/app.py") -> list[dict]:
     return [call("edit", call_id, path=path), result("edit", call_id)]
 
@@ -107,6 +112,52 @@ class TestCloseGuard(unittest.TestCase):
         self.assertNotIn("\n", text, "the notice is a single line")
         self.assertLessEqual(len(text), 200)
         return text
+
+    def test_mixed_ledger_matches_full_snapshots_at_each_transition(self) -> None:
+        first = {"id": 1, "subject": "first", "status": "in_progress", "anchor": "make check"}
+        second = {**first, "id": 2, "anchor": "pytest -q"}
+        waiting = {**first, "metadata": {"waitsOn": "CI"}}
+        closed = {**second, "status": "completed"}
+        start = todos()
+        added = delta(start, "a", waiting, second)
+        resumed = delta(added, "b", first)
+        done = delta(resumed, "c", closed)
+        mixed = [start, say("working"), added, *edit("e")]
+        full = [start, say("working"), todos(waiting, second), *edit("e")]
+        self.assertEqual(self.settle(mixed), self.settle(full))
+        evidence = [call("todo", "t", action="update", id=2, evidence=[{"command": "pytest -q", "result": "pass"}]), result("todo", "t")]
+        mixed.extend([*evidence, resumed, done])
+        full.extend([*evidence, todos(first, second), todos(first, closed)])
+        self.assertEqual(self.settle(mixed), self.settle(full))
+        clear = todos()
+        self.assertEqual(self.settle([*mixed, clear, delta(clear, "d", second), *edit("later")]),
+                         self.settle([*full, clear, todos(second), *edit("later")]))
+
+    def test_delta_rejects_broken_links_and_partial_updates(self) -> None:
+        task = {"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check"}
+        start = todos(task)
+        waiting = {**task, "metadata": {"waitsOn": "CI"}}
+        change = delta(start, "a", waiting)
+        branch = [start, *edit("e")]
+        expected = self.settle(branch)
+        self.assertIsNotNone(expected["result"])
+        for bad in ({"base": "sibling"}, {"changes": [waiting, {"id": 2}]}, {"changes": [waiting, waiting]},
+                    {"nextId": 0}, {"sessionId": None}, {"parent": {}}, {"receivedMoves": [1]}):
+            with self.subTest(bad=bad):
+                invalid = {**change, "data": {**change["data"], **bad}}
+                self.assertEqual(self.settle([*branch, invalid, delta(invalid, "b", waiting)]), expected)
+        self.assertIsNone(self.notice([*branch, change, delta(start, "stale", task)]))
+
+    def test_delta_depth_resets_only_at_checkpoint(self) -> None:
+        task = {"id": 1, "subject": "fix", "status": "in_progress", "anchor": "make check"}
+        branch = [todos(task)]
+        for index in range(31):
+            branch.append(delta(branch[-1], str(index), {**task, "subject": str(index)}))
+        waiting = {**task, "metadata": {"waitsOn": "CI"}}
+        branch.extend([delta(branch[-1], "overflow", waiting), *edit("e")])
+        self.assertIsNotNone(self.notice(branch))
+        reset = {**todos(task), "id": "reset"}
+        self.assertIsNone(self.notice([*branch, reset, delta(reset, "after", waiting)]))
 
     def test_it_registers_no_tool_and_listens_at_settle(self):
         out = self.settle([])
