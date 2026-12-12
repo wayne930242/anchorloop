@@ -32,7 +32,7 @@ One task per unit of work, written before its child starts:
 - **Outcome**: what the task promises (branch ready, car landed, deployed). A child's exit, a passing check, a finished review, and a landed change are distinct facts; the task completes only on its own.
 - **Owner**: the child, or you.
 - **Dependencies**: the tasks whose output or landed change it needs. Serialize only on a real dependency or shared files; run the rest in parallel within capacity. For three or more near-identical units, run one through brief, report, and check first.
-- **Anchor**: the lightest check that fails today. For a new screen or changed layout, the design task's check is the person's `visual` verdict. Block a separate build task on that pass and name the accepted frames' path in its brief.
+- **Anchor**: the lightest check that fails today. For a new screen or a change to a layout, visual direction, or visible flow, the design task's check is the person's `visual` verdict. Block a separate build task on that pass and name the accepted frames' path in its brief.
 - **Checkpoint**: `own`, or the checkpoint task that accepts it.
 - **Detail**: the app, a parallel writer's isolated checkout, and the exact path of any artifact a dependent reads.
 - **Wait**: a task waiting on a person or a time names it in the plan, and a scheduled check of yours ends the wait, so no stale notice wakes you.
@@ -51,10 +51,11 @@ Choose the entry skill by task; the host supplies the role.
 
 | Task | Role | Entry skill |
 |---|---|---|
-| Design a new screen or changed layout | designer, else worker | `visual-designing` |
+| Design a screen, layout, visual direction, or flow | designer, else worker | `visual-designing` |
 | Build accepted frames or change code | worker | `coding` |
 | Write prose | writer, else worker | `writing` |
 | Read prose without editing or review a change | reader or reviewer, respectively | `inspecting` |
+| Accept a built UI from screenshots | visual QA, else worker | `human-feedback` (UAT) |
 | Investigate | scout | `investigating` |
 | Coordinate or plan | coordinator or planner | `coordinating` (planner returns the plan after section 3) |
 
