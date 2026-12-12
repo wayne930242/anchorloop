@@ -141,7 +141,12 @@ class TestCloseGuard(unittest.TestCase):
         branch = [start, *edit("e")]
         expected = self.settle(branch)
         self.assertIsNotNone(expected["result"])
+        moved = {"moveId": "12345678-1234-4123-8123-123456789abc", "from": "one", "to": "two",
+                 "at": "2026-12-12T00:00:00.000Z", "status": "in_progress"}
+        with self.subTest(link="self"):
+            self.assertEqual(self.settle([*branch, delta(start, start["id"], waiting)]), expected)
         for bad in ({"base": "sibling"}, {"changes": [waiting, {"id": 2}]}, {"changes": [waiting, waiting]},
+                    {"changes": [{**waiting, "moved": moved}]}, {"nextId": 1},
                     {"nextId": 0}, {"sessionId": None}, {"parent": {}}, {"receivedMoves": [1]}):
             with self.subTest(bad=bad):
                 invalid = {**change, "data": {**change["data"], **bad}}

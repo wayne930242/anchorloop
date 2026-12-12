@@ -30,7 +30,7 @@ function task(t: unknown): t is LedgerTask {
 	return object(t) && positive(t.id) && string(t.subject) && (live(t.status) || t.status === "deleted")
 		&& optional(t.uid, u => string(u) && /^t_[a-z2-7]{10}$/.test(u))
 		&& optional(t.origin, o => object(o) && text(o.session) && optional(o.id, positive))
-		&& optional(t.moved, m => object(m) && move(m.moveId) && text(m.from) && text(m.to) && live(m.status)
+		&& optional(t.moved, m => t.status === "deleted" && object(m) && move(m.moveId) && text(m.from) && text(m.to) && live(m.status)
 			&& string(m.at) && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(m.at))
 		&& optional(t.description, string) && optional(t.activeForm, string) && optional(t.owner, string)
 		&& optional(t.blockedBy, list(positive)) && optional(t.metadata, object) && optional(t.anchor, text) && optional(t.check, check)
@@ -40,7 +40,7 @@ function task(t: unknown): t is LedgerTask {
 			&& optional(e.ref, r => string(r) && [...r].length <= 64 && /^\S*$/.test(r))));
 }
 
-function fields(d: Record<string, unknown>): boolean {
+function fields(d: Record<string, unknown>): d is Record<string, unknown> & { nextId: number } {
 	return d.v === 1 && positive(d.nextId) && optional(d.sessionId, text)
 		&& optional(d.parent, p => object(p) && text(p.session) && text(p.item))
 		&& optional(d.receivedMoves, a => Array.isArray(a) && a.every(move) && new Set(a).size === a.length);
@@ -60,12 +60,13 @@ export function journal() {
 			return tasks;
 		}
 		const d: unknown = entry.data;
-		if (entry.type !== "custom" || entry.customType !== "todo/delta-v1" || !text(entry.id) || !text(base) || depth >= 31
+		if (entry.type !== "custom" || entry.customType !== "todo/delta-v1" || !text(entry.id) || !text(base) || entry.id === base || depth >= 31
 			|| !object(d) || d.base !== base || !fields(d) || !text(d.sessionId) || !Array.isArray(d.changes) || !d.changes.every(task)) return;
 		if (full && (!fields(full) || !tasks.every(task))) return;
 		const next = new Map(tasks.map(t => [t.id, t]));
 		if (next.size !== tasks.length || new Set(d.changes.map(t => t.id)).size !== d.changes.length) return;
 		for (const t of d.changes) next.set(t.id, t);
+		for (const id of next.keys()) if (id >= d.nextId) return;
 		full = undefined;
 		base = entry.id;
 		depth++;
