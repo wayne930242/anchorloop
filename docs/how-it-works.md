@@ -41,7 +41,7 @@ It also stays quiet while the change's todo waits, that is, while it is open and
 A plan kept in the `coordinating` skill's default plan record writes the fields the guard reads: each task's `anchor`, and a wait in `metadata.waitsOn` or `metadata.until`; a task the plan gives a child counts as the child's only once the ledger binds the child's run to it (`metadata.herdr`).
 
 With pi-todo-ledger installed, the guard also names an unbound todo whose own `anchor` passed and asks the agent to append any unrecorded runs with `todo update`: one `evidence` item per run, with `command`, `result: "pass"`, and `sha` when known. A todo bound to a branch gets no such line, since the ledger witnesses its runs itself.
-The guard identifies the todo from the branch’s `todo/v1` snapshot; it judges the run from the bash result, never from the ledger.
+The guard identifies the todo by applying the branch’s `todo/delta-v1` changes to its latest `todo/v1` snapshot; it judges the run from the bash result, never from the ledger.
 For this reminder, each check must pass as written after the last edit (a simple `cd dir &&` or `uv run` prefix also counts); a command that only prints the check or masks its failure supplies no evidence.
 The same run gets one reminder, visible on the next prompt; only the agent can write the ledger.
 Everything is read from the branch, so a resumed or reloaded session reads the same state.
