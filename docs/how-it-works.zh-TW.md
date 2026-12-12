@@ -1,4 +1,4 @@
-# anchorloop 擴充功能的運作方式 <!-- source: docs/how-it-works.md @ 237a116 -->
+# anchorloop 擴充功能的運作方式 <!-- source: docs/how-it-works.md @ 4dadca7 -->
 
 [README](../README.zh-TW.md) 背後的完整行為。skill 告訴 agent 怎麼工作；下面兩個 pi extension 只在程式碼裡抓便宜就抓得到的事，兩者都不會多開一輪，也不註冊工具。
 
@@ -41,7 +41,7 @@ anchorloop: no passing run of `pytest -q` after the last change under #3.
 以 `coordinating` skill 預設的計畫紀錄寫下的計畫，用的正是守門讀的欄位：每項任務的 `anchor`，以及寫在 `metadata.waitsOn` 或 `metadata.until` 的等待；計畫交給子代理的任務，要等帳本把子代理的執行綁到它身上（`metadata.herdr`），才算子代理的。
 
 若已安裝 pi-todo-ledger，守門也會在未綁定分支的 todo 自己的 `anchor` 通過後指出 todo 編號，請 agent 用 `todo update` 補記尚未登錄的執行：每次執行各佔一筆 `evidence`，填入 `command`、`result: "pass"`，若知道當時的版本則一併填入 `sha`。綁定分支的 todo 不會收到這一行，因為帳本自己見證它的執行。
-守門從 branch 上的 `todo/v1` 快照辨認 todo；檢查是否通過，看的是 bash 執行結果，不是帳本。
+守門把 branch 上的 `todo/delta-v1` 變更依序套用到最近一份 `todo/v1` 快照，據此辨認 todo；檢查是否通過，看的是 bash 執行結果，不是帳本。
 要收到這項提醒，每個檢查都須在最後一次編輯後按原指令執行並通過（前面可加簡單的 `cd dir &&` 或 `uv run`）；只印出指令或掩蓋失敗的呼叫不能當作證據。
 同一次執行只提醒一次，agent 在下次收到提示時才會看到；帳本仍由 agent 寫入。
 一切都從 branch 讀出，所以恢復或重新載入的 session 讀到的是同樣的狀態。
