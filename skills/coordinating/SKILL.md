@@ -55,7 +55,7 @@ Choose the entry skill by task; the host supplies the role.
 | Build accepted frames or change code | worker | `coding` |
 | Write prose | writer, else worker | `writing` |
 | Read prose without editing or review a change | reader or reviewer, respectively | `inspecting` |
-| Accept a built UI from screenshots | visual QA, else worker | `human-feedback` (UAT) |
+| Capture and check a built UI for the person's acceptance (the checker reports; the person accepts) | visual QA, else worker | `human-feedback` (UAT) |
 | Investigate | scout | `investigating` |
 | Coordinate or plan | coordinator or planner | `coordinating` (planner returns the plan after section 3) |
 
