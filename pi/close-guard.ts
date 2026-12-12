@@ -12,6 +12,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { absolute, anchorLine, binding, bound, callAnchor, changeScopes, childOwned, closing, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, loopSkill,
 	NOTICE_TYPE, repoRoot, type Run, squeeze, todoAnchor, toolPath, type Verdict, waits } from "./support/close-guard-rules.ts";
 import { type Entry, type Part, partsOf, textOf } from "./support/branch-entries.ts";
+import { checkpoint, journal } from "./support/todo-journal.ts";
 import { judgeBound } from "./support/ledger-phase.ts";
 
 export { NOTICE_TYPE };
@@ -23,8 +24,7 @@ type Scope = { task?: number; changes: Change[]; covered: boolean };
 
 /** Reads the branch in order and judges each scope that holds a change of this session. */
 export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoRoot(cwd)): Verdict[] {
-	const snapshot = (e: Entry) => e.type === "custom" && e.customType === "todo/v1" && e.data?.v === 1 && Array.isArray(e.data.tasks);
-	const ledger = branch.some(snapshot), bins = toolPath(root), anchors = new Map<string, ReturnType<typeof todoAnchor>>();
+	const replay = journal(), ledger = branch.some(checkpoint), bins = toolPath(root), anchors = new Map<string, ReturnType<typeof todoAnchor>>();
 	const ownOf = (t: LedgerTask) => { const k = JSON.stringify([t.anchor, t.metadata?.anchor, t.metadata?.sb?.spec?.check?.run, t.check]); if (!anchors.has(k)) anchors.set(k, todoAnchor(t, bins)); return anchors.get(k); };
 	const calls = new Map<string, Part>(), monitors = new Map<string, string>();
 	const runs: Run[] = [], rows: Run[] = [], scopes = new Map<string, Scope>(), reminded = new Set<string>();
@@ -58,9 +58,10 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 			const command = monitors.get(String(out?.monitorId));
 			if (command && typeof out?.exitCode === "number") { runs.push({ seq, command, ok: out.exitCode === 0 }); passed(runs.at(-1)!, false); }
 		}
-		if (snapshot(entry)) {
+		const snapshot = replay(entry);
+		if (snapshot) {
 			const before = new Map(tasks.map(t => [t?.id, t]));
-			tasks = entry.data!.tasks!;
+			tasks = snapshot;
 			started ||= tasks.some(t => t && ownOf(t));
 			for (const t of tasks) {
 				const p = before.get(t?.id), s = scopes.get(`#${t?.id}`);
