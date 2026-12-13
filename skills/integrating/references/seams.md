@@ -53,6 +53,8 @@ Read the block before the first step. When both hold a block, the session's line
 - `maxHeavy`: heavy-car limit for a budgeted train (default 1), subject to the floor swap in [train](../playbooks/train.md).
 - `maxWaitMin`: departure wait limit (default 60 minutes); 0 allows immediate departure when the lane is free.
 - `maxTrains`: project-wide cap on active trains, when supplied.
+- `overlap`: `0` (default) or `1` for [stacked overlap](../playbooks/train.md). Both `overlap` and `recutIgnore` are authority keys: each change requires a reason, a log entry and notice to the workspace tower.
+- `recutIgnore`: paths excluded from the re-cut tree comparison (default none); `path#field` ignores only that top-level JSON field.
 - `skill`: the name of the project skill.
 
 ## Risk rating

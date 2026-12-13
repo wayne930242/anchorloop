@@ -34,7 +34,11 @@ flowchart TD
 - **發車。** 同一 app 的車道空出就發車，仍須符合每節車廂的 `departs`、`Load`，且 pipeline 不是紅燈。`maxWaitMin` 設為 0 時，只有一節也能立刻發車。未設 `budget` 時，按到達順序取就緒車廂，最多 `maxCars` 節（預設 4）。設有 `budget` 時，`maxCars` 預設為 32。先從就緒車廂取到 `minCars`（預設 4）；超額的重車只有在換成後到的非重車仍能湊足下限時才換。達到下限後，跳過會超出 `maxHeavy` 的重車，按到達順序加掛；第一節會超出 `budget` 的車廂就停（輕 1 點、中 2 點、重 4 點）。
 - **組裝。** 在本機 `train/<code>` 上從最新的 base 出發，依到達順序逐節 `--no-ff` merge。單純的衝突自己解決並記錄；語意衝突退回給較晚的那一節。
 - **Review 與 gate。** 審查車廂之間的交互作用、衝突解法與 migration 順序。扣除測試和產生檔後，約 2,000 行以內交給一位新審查員；超過就按共用檔案或模組分組，再加一位審查共用介面。所有人都讀同一個 head。純測試修正若以 `review: author's read (test-only)` 送車，審查員也會讀該車廂的完整改動，不符純測試條件就退回。接著每班只跑一次 `Full gates`。亮紅燈時，以車廂數的 log₂ 向上取整作為二分排查的輪數上限，找出肇事車廂後用其餘的重新組裝。
-- **合併。** gate 全綠之後才 push `pre-dev/<code>`。列車從組裝到 `Full gates` 結束為止占用該 app 的車道，合併與部署不占用。前一班合併或部署時，下一班可以先組裝、先審查。前一班合併進 base 後，從新 base 重切；沒出現新衝突就只審差異，並在重切後的 head 跑 `Full gates`。若有部署階段，等前一班的 `Deploy verify` 通過才合併。
+- **合併。** gate 全綠之後才 push `pre-dev/<code>`。預設情況下，列車從組裝到 `Full gates` 結束為止占用該 app 的車道，合併與部署不占用。前一班合併或部署時，下一班可以先組裝、先審查。前一班合併進 base 後，從新 base 重切；沒出現新衝突就只審差異，並在重切後的 head 跑 `Full gates`。若有部署階段，等前一班的 `Deploy verify` 通過才合併。
+  - **堆疊列車。** 設定 `integration.overlap: 1` 後，前一班已可合併但還沒合併時，下一班就能從它的 head 組裝、審查並跑 `Full gates`，一次只疊一班。
+    下一班占用車道直到重切完成：前一班合併後，在 `run` 步驟抓取最新的 base，用 `git merge --no-ff` 把它合進堆疊列車的 head，重切通過後才能 push `pre-dev/<code>`。
+    排除 `recutIgnore` 後，只有判定為 `same` 的檔案樹能沿用 gate 和審查結果；否則要重跑 gate 並審查差異。
+    堆疊失效時，從 base 開新一輪。
 - **急件車廂。** 核准者明說「先上」、上線目標的 P0 修正，以及修復整合 branch 紅燈的 fix-forward 車廂，都可以插隊。急件仍須經過審查與檢查。
 
 </details>
