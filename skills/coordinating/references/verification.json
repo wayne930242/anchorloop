@@ -1,0 +1,24 @@
+{
+  "revision": "43d1de0",
+  "sources": ["csv-reader", "csv-preview", "csv-export"],
+  "elapsedMs": 9000,
+  "attempts": [
+    {
+      "id": "run-12", "by": "reader", "revision": "43d1de0", "source": "csv-reader",
+      "status": "done", "evidence": "todo:12/log#quoted-fields",
+      "findings": [
+        {"key": "quoted", "scope": "parse.csv:42 / quoted field", "claim": "A comma splits a quoted field"},
+        {"key": "empty", "scope": "parse.csv:61 / trailing comma", "claim": "The last empty column disappears"}
+      ],
+      "workMs": 7000, "waitMs": 1000, "usd": 0.04
+    },
+    {
+      "id": "run-13", "by": "preview", "revision": "43d1de0", "source": "csv-preview",
+      "status": "done", "evidence": "todo:13/log#preview",
+      "findings": [
+        {"key": "preview-comma", "scope": "parse.csv:42 / quoted field", "claim": "A comma splits a quoted field"}
+      ],
+      "workMs": 6000, "waitMs": 0, "usd": 0.03
+    }
+  ]
+}
