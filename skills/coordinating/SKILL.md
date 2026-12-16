@@ -13,14 +13,14 @@ The coordinator owns the work graph and its checkpoints, and each child owns its
 
 ## Seams
 
-Read [seams](references/seams.md) first. It names the six seams a host binds (plan record, dispatch, result route, approval, capacity, escalation route) and the default of each. Below, "the plan", "start a child", "the result route", "the approver", "capacity", and "escalate" mean the bound or default mechanism.
+Read [seams](references/seams.md) first. Use each binding, else its default: "the plan", "start a child", "the result route", "the approver", "capacity", and "escalate".
 
 ## 1. Choose the graph
 
 Take the first that fits, and name it in the plan:
 
 - **single-loop**: one bounded task, for you or one child. The plan is that task with its anchor, plus any review and merge checkpoints it needs.
-- **fan-out/fan-in**: independent branches run in children, and one checkpoint joins their results.
+- **fan-out/fan-in**: independent branches run in children, and one checkpoint joins their results. For explicit per-finding checks, see [progressive verification](playbooks/verification.md).
 - **orchestrator-worker**: several children, each owning one app's or area's task end to end, with dependency edges between tasks.
 
 A review is a checkpoint, not a graph.

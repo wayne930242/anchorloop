@@ -14,7 +14,7 @@ anchorloop            loop card · playbooks: autonomous-run, pause, pickup
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
 ├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · property-check  (+ Mini SDD)
-├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams)
+├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams, optional verification)
 ├─ integrating      receive-car · train · urgent-car  (+ seams)
 ├─ deploying        deploy · rollback
 ├─ writing          draft · tighten · comments · pr-description
@@ -58,7 +58,7 @@ A playbook has an ownership line, numbered steps, and a `Reply:` line that sets 
 | `answering` | Every material claim carries its source and evidence grade. | `explain`, `compare` |
 | `writing` | A reader without the conversation's context: a fresh subagent can say what the text asks of its reader. | `draft`, `tighten`, `comments`, `pr-description` |
 | `visual-designing` | The person's `visual` pass on rendered frames. The build starts from the accepted frames' path. | `compare`, `refine`, `motion` |
-| `coordinating` | The plan closed: every task complete on its promised outcome or reported blocked, every checkpoint's anchor passing on the tree it accepted, every child accounted for. | None; six seams a host binds |
+| `coordinating` | The plan closed: every task complete on its promised outcome or reported blocked, every checkpoint's anchor passing on the tree it accepted, every child accounted for. | `verification` (optional); six seams a host binds |
 | `integrating` | The full gates passed once on the exact merged head, the review of that head holds P0=0 and P1=0, every car's approval is quoted. | `receive-car`, `train`, `urgent-car` |
 | `deploying` | Each target runs the version that was shipped, read from the target, with its approval quoted. | `deploy`, `rollback` |
 | `solid-loop` | The validator is clean and every edited section passes the no-op test. | `apply-friction`, `author-skill`, `bootstrap` |
@@ -72,6 +72,19 @@ The `registered-flow` playbook puts a record's status transitions in one registe
 The `state-model` playbook checks a flow whose rules turn on how actors' retries, restarts, or timeouts interleave as a TLA+ model whose bug paths become red tests; `coding` offers it at a design checkpoint and runs it when the user agrees, since it costs two to three times the tokens of the change.
 
 Use `property-check` to test agreed rules against generated inputs or seeded simulations of the real code.
+
+</details>
+
+<details>
+<summary>`coordinating`: check findings as they arrive</summary>
+
+Ask for [progressive verification][verification] to have an independent checker try to disprove each finding as soon as a search returns it.
+From `skills/coordinating`, run `node scripts/verify.mjs < references/verification.json` to try the example.
+Two searches report the same CSV bug, so `ready` lists it once while `gaps` still shows the missing export search.
+The report lists evidence and estimated spend.
+The original review and final checks still apply.
+
+[verification]: https://github.com/wayne930242/anchorloop/blob/master/skills/coordinating/playbooks/verification.md
 
 </details>
 

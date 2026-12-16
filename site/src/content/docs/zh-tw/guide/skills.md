@@ -14,7 +14,7 @@ anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
 ├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · property-check（+ Mini SDD）
-├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams）
+├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams、選用的逐項查證）
 ├─ integrating      receive-car · train · urgent-car（+ seams）
 ├─ deploying        deploy · rollback
 ├─ writing          draft · tighten · comments · pr-description
@@ -58,7 +58,7 @@ flowchart LR
 | `answering` | 每個重要主張都附出處與證據等級。 | `explain`、`compare` |
 | `writing` | 一位沒有對話脈絡的讀者：全新的 subagent 能說出這段文字要讀者做什麼。 | `draft`、`tighten`、`comments`、`pr-description` |
 | `visual-designing` | 由人查看畫面稿，記下 `visual` 通過與否。通過後，實作者依交接的路徑取得核准稿。 | `compare`、`refine`、`motion` |
-| `coordinating` | 計畫關閉：每一項都在承諾的結果上完成或回報卡住、每個檢查點的 anchor 在它接收的那棵樹上通過、每個子代理都有交代。 | 無；宿主綁定的六個 seam |
+| `coordinating` | 計畫關閉：每一項都在承諾的結果上完成或回報卡住、每個檢查點的 anchor 在它接收的那棵樹上通過、每個子代理都有交代。 | `verification`（選用）；宿主綁定的六個 seam |
 | `integrating` | 完整 gate 在實際合併的那個 head 上通過一次、該 head 的 review 為 P0=0 且 P1=0、每節車廂的核准都有引述。 | `receive-car`、`train`、`urgent-car` |
 | `deploying` | 每個目標都在跑已發出的版本，從目標讀出，並附核准的引述。 | `deploy`、`rollback` |
 | `solid-loop` | 驗證器乾淨，且每個編輯過的段落都通過 no-op 測試。 | `apply-friction`、`author-skill`、`bootstrap` |
@@ -72,6 +72,19 @@ flowchart LR
 `state-model` playbook 把規則取決於多個參與者的重試、重啟或逾時如何交錯的流程，當成 TLA+ 模型檢查，找到的 bug 路徑變成會失敗的測試；它要花改動本身兩到三倍的 token，所以 `coding` 在設計檢查點提出、使用者同意才跑。
 
 規則已談定時，用 `property-check` 產生測試輸入或執行可重播的帶種子模擬，驗證實際程式是否遵守規則。
+
+</details>
+
+<details>
+<summary>`coordinating`：每收到一項發現就查證</summary>
+
+指定採用[逐項查證][verification]，每收到一項發現，就交給沒參與搜尋的子代理找反例。
+在 `skills/coordinating` 下執行 `node scripts/verify.mjs < references/verification.json` 跑範例。
+兩次搜尋都回報同一個 CSV 問題，`ready` 只列一次，`gaps` 仍列出還沒查的匯出功能。
+報告列出證據與預估費用。
+原本的審查和最終檢查照常執行。
+
+[verification]: https://github.com/wayne930242/anchorloop/blob/master/skills/coordinating/playbooks/verification.md
 
 </details>
 
