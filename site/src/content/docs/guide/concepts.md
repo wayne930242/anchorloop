@@ -25,7 +25,7 @@ flowchart TD
 <details>
 <summary>What each step asks for</summary>
 
-- **Anchor.** Before the first edit the agent writes `Anchor: <check>`, with each command in backticks, or the review or person's verdict that observes the result. A todo can carry the anchor as its `check`, `anchor`, or `metadata.anchor`.
+- **Anchor.** Before the first edit the agent writes `Anchor: <check>`, with each command in backticks, or the review or person's verdict that observes the result. A todo can carry the anchor as its `anchor` or `metadata.anchor`, or as a structured `check` when pi-todo-ledger is installed.
 - **Act.** Small increments through the project's native practices, deleting before adding. Delegate units of work; the session that holds the request keeps the anchor and the reply.
 - **Verify.** After the last change, show a passing run of the anchor and report what it observed. A requirement the anchor did not exercise is `unknown`, whatever other checks show.
 
@@ -37,8 +37,8 @@ An anchor is the exact check that observes the result, and it is chosen before t
 Run a new or changed check first and show that it fails for the reason the check is meant to catch.
 Before rerunning, collect the recorded passes for this tree or an ancestor, with each command, its filters, and its commit.
 Use those passes to decide what must cover the diff since the last green commit.
-To close a branch-bound todo, show the whole check on the current committed head.
-For commands, use witnessed runs by the completing session or by a child it launched on that todo.
+With pi-todo-ledger, closing a branch-bound todo requires evidence for the whole check on the current committed head.
+The ledger counts command runs it witnessed in the completing session or in a child that session launched on the todo.
 A pass on an ancestor helps narrow the rerun, but on its own does not count as a pass on the current head.
 
 <details>
