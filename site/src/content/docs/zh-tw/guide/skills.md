@@ -58,8 +58,8 @@ flowchart LR
 | `answering` | 每個重要主張都附出處與證據等級。 | `explain`、`compare` |
 | `writing` | 一位沒有對話脈絡的讀者：全新的 subagent 能說出這段文字要讀者做什麼。 | `draft`、`tighten`、`comments`、`pr-description` |
 | `visual-designing` | 由人查看畫面稿，記下 `visual` 通過與否。通過後，實作者依交接的路徑取得核准稿。 | `compare`、`refine`、`motion` |
-| `coordinating` | 計畫關閉：每一項都在承諾的結果上完成或回報卡住、每個檢查點的 anchor 在它接收的那棵樹上通過、每個子代理都有交代。 | `verification`（選用）；宿主綁定的六個 seam |
-| `integrating` | 完整 gate 在實際合併的那個 head 上通過一次、該 head 的 review 為 P0=0 且 P1=0、每節車廂的核准都有引述。 | `receive-car`、`train`、`urgent-car` |
+| `coordinating` | 計畫關閉：每項任務都達到承諾的結果，或列為受阻、撤下；每個檢查點的 anchor 都在它接收的程式樹上通過；每個子代理都記明是已完成、已換人，還是已撤下。 | `verification`（選用）；宿主綁定的六個 seam |
+| `integrating` | 合併的提交須有通過的完整關卡和無 P0、P1 的審查，可依[重切判定為 `same` 的規則](/anchorloop/zh-tw/guide/merge-train/)沿用結果。逐節引用核准原話。 | `receive-car`、`train`、`urgent-car` |
 | `deploying` | 每個目標都在跑已發出的版本，從目標讀出，並附核准的引述。 | `deploy`、`rollback` |
 | `solid-loop` | 驗證器乾淨，且每個編輯過的段落都通過 no-op 測試。 | `apply-friction`、`author-skill`、`bootstrap` |
 
@@ -78,11 +78,22 @@ flowchart LR
 <details>
 <summary>`coordinating`：每收到一項發現就查證</summary>
 
-指定採用[逐項查證][verification]，每收到一項發現，就交給沒參與搜尋的子代理找反例。
-在 `skills/coordinating` 下執行 `node scripts/verify.mjs < references/verification.json` 跑範例。
-兩次搜尋都回報同一個 CSV 問題，`ready` 只列一次，`gaps` 仍列出還沒查的匯出功能。
-報告列出證據與預估費用。
-原本的審查和最終檢查照常執行。
+每份協調計畫都須核對任務、子代理和檢查點的結果。
+計畫明定要廣泛搜尋，且每項發現都要由獨立人選找反例時，才採用[逐項查證][verification]。
+先固定查證的版本，列出所有搜尋範圍，包括預期找不到問題的範圍。
+每有一項新的主張，就交給沒參與搜尋的查證者；其他搜尋可以繼續。
+
+取得儲存庫後，在 `skills/coordinating` 下執行：
+
+```sh
+node scripts/verify.mjs < references/verification.json
+```
+
+兩次搜尋都回報同一個引號欄位問題，所以 `ready` 只列一次 `quoted`，另列出空欄位問題 `empty`。
+尚未執行的匯出搜尋 `csv-export` 仍列在 `gaps.sources`。
+Playbook 示範如何在暫用副本加上 `quoted` 的反例再跑一次：`ready` 只剩 `empty`，`gaps.sources` 仍列出尚未執行的匯出搜尋。
+輔助腳本只讀一項任務的快照，列出查證範圍、證據位置、總耗時，以及工時、等待時間和預估費用的加總，並標出缺少的數字。
+腳本不替 ledger 記錄驗證執行，也不能核准改動；整合後的檢查、必要的審查與最後關卡照常執行。
 
 [verification]: https://github.com/wayne930242/anchorloop/blob/master/skills/coordinating/playbooks/verification.md
 

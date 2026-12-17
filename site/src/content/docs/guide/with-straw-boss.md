@@ -15,7 +15,7 @@ This page covers only the seams between them; each project's own pages explain t
 
 | Session | pi-straw-boss gives it | anchorloop gives it |
 | --- | --- | --- |
-| Main agent (`coordinator`) | The tab's chain of command: plans, dispatches workers, asks the boss. | The `coordinating` skill: the graph, the plan's tasks and checkpoints, briefs, and accepting results. The loop: each todo's `metadata.anchor` is its check, a worker's passing run is the coordinator's verify, and two or more workers bring a reviewer who has not seen the change. |
+| Main agent (`coordinator`) | The tab's chain of command: plans, dispatches workers, asks the boss. | The `coordinating` skill: the work graph, task checks, integration checkpoints, and accounting for each worker and task. |
 | Tower | Routes work between the mains of a workspace; forwards car slips. | Nothing it needs: it forwards, and the loops run in the sessions it routes to. |
 | Integrator (`integ <project>`) | Receives and places cars, and asks the tower to open trains. | The `integrating` skill's `receive-car` playbook. |
 | Train (`train <code>`) | A session of its own for one train. | The `integrating` and `deploying` skills' steps. |
@@ -31,27 +31,34 @@ The two packages meet at three points: the todo list a plan writes, whose fields
 
 ## A coordinator's plan
 
-A plan is todos, and each todo's `metadata.anchor` names its check.
-The brief hands that check to the worker as its `Anchor:` line, so the plan, the worker's check, and the coordinator's verify are one check.
+The coordinator writes one todo per task and sets its `check` before launch.
+A launch on that todo passes its check to the worker.
+The worker runs its own anchor; the coordinator keeps the separate checks assigned to its checkpoints, such as a full build of the joined tree.
 
-<!-- Diagram: ~/projects/pi-straw-boss prompts/planning.md (graph, anchor, checkpoint metadata, blockedBy); anchorloop skills/coordinating/SKILL.md, skills/anchorloop/SKILL.md (Review, Delegation), pi/close-guard.ts. -->
+<!-- Diagram: pi-straw-boss prompts/planning.md (todo check, checkpoint, item); anchorloop skills/coordinating/SKILL.md and skills/anchorloop/SKILL.md (Review, Delegation). -->
 
 ```mermaid
 flowchart TD
-  plan["Plan: one todo per task<br/>graph; metadata: anchor, checkpoint, points"] -->|"Anchor: line in the brief"| worker["Worker"]
-  worker -->|"passing run on the tree<br/>the coordinator holds"| verify["Coordinator's verify"]
-  worker -->|"two or more workers,<br/>or auth, migration, contract, security"| review["One reviewer<br/>new to the change"]
+  plan["Plan: one todo per task<br/>each with a check"] -->|"task check in the brief"| worker["Worker runs its anchor"]
+  worker -->|"diff and witnessed runs"| verify["Coordinator checks the result"]
+  verify -->|"when tasks join"| join["Run the join's own check<br/>on the joined tree"]
+  verify -->|"review required by the loop"| review["One reviewer<br/>new to the change"]
   review -->|"P0 or P1: narrow re-check"| worker
-  verify --> guard["Close guard reads the anchor<br/>from the todo or the Anchor: line"]
 ```
 
 <details>
 <summary>What each side writes</summary>
 
-anchorloop's `coordinating` skill holds how a coordinator plans; pi-straw-boss's planning prompt names the sb fields and tools for it and has the coordinator write one todo per task with `subject`, `owner`, `description`, `blockedBy`, and `graph` (`single-loop`, `fan-out/fan-in`, or `orchestrator-worker`). The `metadata` holds `anchor`, `checkpoint`, and `points`.
+anchorloop's `coordinating` skill describes how to plan; pi-straw-boss's planning prompt supplies the todo fields: `subject`, `owner`, `description`, `blockedBy`, `graph`, `check`, `points`, and `metadata.checkpoint`.
+pi-todo-ledger records witnessed runs for a branch-bound todo, including eligible runs by a child launched on that item.
+The close guard reads the todo's structured `check` before the older `metadata.anchor` field; a change the coordinator makes beside a child-owned todo belongs to the coordinator's session anchor.
+See [the close guard reference](/anchorloop/reference/how-it-works/the-close-guard/) for the full precedence and scope rules.
 
-anchorloop reads `metadata.anchor` as the task's own check, and the close guard judges by it the changes the coordinator makes while that todo is in progress; a todo bound to a child's run is the child's work, so a change the coordinator makes beside it is judged by the session's `Anchor:` line.
-The coordinator reviews each worker's diff, not its report, and runs the check again only when its own change or an integration altered the tree the worker passed on.
+The coordinator reads each worker's diff and checks the ledger evidence; a worker's report alone does not count.
+A qualifying run of the todo's own check on the accepted head need not be repeated just because another session ran it.
+If the head changes, follow the [rerun rule](/anchorloop/guide/concepts/#anchors).
+When tasks come together, run the join's own check on the joined tree.
+Accounting for all tasks and children is part of every plan; [per-finding verification](/anchorloop/guide/skills/) is a separate playbook for plans that ask for it.
 
 </details>
 

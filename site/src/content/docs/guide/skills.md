@@ -58,8 +58,8 @@ A playbook has an ownership line, numbered steps, and a `Reply:` line that sets 
 | `answering` | Every material claim carries its source and evidence grade. | `explain`, `compare` |
 | `writing` | A reader without the conversation's context: a fresh subagent can say what the text asks of its reader. | `draft`, `tighten`, `comments`, `pr-description` |
 | `visual-designing` | The person's `visual` pass on rendered frames. The build starts from the accepted frames' path. | `compare`, `refine`, `motion` |
-| `coordinating` | The plan closed: every task complete on its promised outcome or reported blocked, every checkpoint's anchor passing on the tree it accepted, every child accounted for. | `verification` (optional); six seams a host binds |
-| `integrating` | The full gates passed once on the exact merged head, the review of that head holds P0=0 and P1=0, every car's approval is quoted. | `receive-car`, `train`, `urgent-car` |
+| `coordinating` | The plan closed: every task complete on its promised outcome or reported blocked or dropped, every checkpoint's anchor passing on the tree it accepted, and every child accounted for as done, replaced, or dropped. | `verification` (optional); six seams a host binds |
+| `integrating` | Passing full gates and a review with no P0 or P1 cover the merged head, including any results retained by a [`same` re-cut](/anchorloop/guide/merge-train/). Each car's approval is quoted. | `receive-car`, `train`, `urgent-car` |
 | `deploying` | Each target runs the version that was shipped, read from the target, with its approval quoted. | `deploy`, `rollback` |
 | `solid-loop` | The validator is clean and every edited section passes the no-op test. | `apply-friction`, `author-skill`, `bootstrap` |
 
@@ -78,11 +78,22 @@ Use `property-check` to test agreed rules against generated inputs or seeded sim
 <details>
 <summary>`coordinating`: check findings as they arrive</summary>
 
-Ask for [progressive verification][verification] to have an independent checker try to disprove each finding as soon as a search returns it.
-From `skills/coordinating`, run `node scripts/verify.mjs < references/verification.json` to try the example.
-Two searches report the same CSV bug, so `ready` lists it once while `gaps` still shows the missing export search.
-The report lists evidence and estimated spend.
-The original review and final checks still apply.
+Every coordinated plan accounts for tasks, children, and checkpoints.
+Choose [progressive verification][verification] when the plan explicitly calls for broad search and an independent attempt to disprove each finding.
+Pin a revision and list every search slice up front, including slices expected to return nothing.
+As findings arrive, assign each distinct claim to a checker outside the finder pool while other searches continue.
+
+In a checkout of the repository, run this from `skills/coordinating`:
+
+```sh
+node scripts/verify.mjs < references/verification.json
+```
+
+Two searches report the same quoted-field bug, so `ready` lists `quoted` once, alongside `empty` for the separate empty-column finding.
+`gaps.sources` still lists `csv-export`.
+The playbook shows how to append a counterexample for `quoted` to a scratch copy and rerun the helper: only `empty` remains ready, and the missing search still appears in `gaps.sources`.
+The helper reads one task snapshot and reports coverage, evidence references, elapsed time, and totals for work, waits, and estimated spend, with missing inputs marked.
+It records no witnessed runs and grants no approval; the joined-tree check, required review, and final gate still apply.
 
 [verification]: https://github.com/wayne930242/anchorloop/blob/master/skills/coordinating/playbooks/verification.md
 

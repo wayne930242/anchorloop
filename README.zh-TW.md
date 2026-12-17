@@ -30,7 +30,7 @@ anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
 ├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · property-check（+ Mini SDD）
-├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams）
+├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams、選用的逐項查證）
 ├─ integrating      receive-car · train · urgent-car（+ seams）
 ├─ deploying        deploy · rollback
 ├─ writing          draft · tighten · comments · pr-description
@@ -60,7 +60,13 @@ pi install npm:pi-better-show   # 選用：human-feedback 與 visual-designing �
 1. 交給 pi 一個任務；它會選描述相符的入口 skill。
 2. 讀開頭重述目標的那一行，誤讀就立刻指正。
 3. 讀 `Anchor:` 那一行：會觀察結果的那道確切檢查。
-4. 讀回覆：它附上最後一次變更之後 anchor 通過的執行，沒被檢查涵蓋的部分標為 `unknown`。
+4. 看驗證證據：最後一筆改動通過了哪些檢查，哪些仍是 `unknown`。
+
+委派工作時，子代理各跑自己的檢查，協調者逐一核對任務、子代理和檢查點的結果。
+[概念指南][verify-guide]說明分支有改動時要重跑什麼；若調查需要對每項新發現找反例，就選用[逐項查證 playbook][verification]。
+
+[verify-guide]: https://wayne930242.github.io/anchorloop/zh-tw/guide/concepts/#anchor
+[verification]: skills/coordinating/playbooks/verification.md
 
 ## 開發
 

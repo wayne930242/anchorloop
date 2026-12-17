@@ -39,6 +39,8 @@ flowchart TD
     It holds the lane until it re-cuts: after the predecessor merges, a `run` step fetches the base and merges its tip into the stacked head with `git merge --no-ff` before any `pre-dev/<code>` push.
     Gates and review stand only for a `same` tree apart from `recutIgnore`; otherwise rerun the gates and review the delta.
     A broken stack starts a new round on the base.
+- **Recheck a changed head.** Outside the `same` re-cut exception, a dropped or reverted car sends the new head through assembly and a review of the delta.
+  Run `Full gates` on the new head for what changed since the last green head; if a gate was red or unfinished, include its failed and unrun tests as well.
 - **Urgent car.** The approver's explicit "first", a P0 fix in a live target, or a fix-forward for a red integration branch qualifies a car to jump the queue. It still gets review and gates.
 
 </details>

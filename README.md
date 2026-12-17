@@ -30,7 +30,7 @@ anchorloop            loop card · playbooks: autonomous-run, pause, pickup
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
 ├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · property-check  (+ Mini SDD)
-├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams)
+├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams, optional verification)
 ├─ integrating      receive-car · train · urgent-car  (+ seams)
 ├─ deploying        deploy · rollback
 ├─ writing          draft · tighten · comments · pr-description
@@ -60,7 +60,13 @@ pi install npm:pi-better-show   # optional: review pages for human-feedback and 
 1. Give pi a task; it picks the entry skill whose description matches.
 2. Read the opening goal line and correct a misreading right away.
 3. Read the `Anchor:` line: the exact check that will observe the result.
-4. Read the reply: it carries a passing run of the anchor after the last change, and anything it did not exercise is `unknown`.
+4. Read the evidence: what passed on the final change and what remains `unknown`.
+
+When work is delegated, workers run their own checks and the coordinator accounts for every task, worker, and checkpoint.
+See [verification on a changed branch][verify-guide] for what to rerun, and the [optional per-finding verification playbook][verification] for investigations that need each finding challenged as it arrives.
+
+[verify-guide]: https://wayne930242.github.io/anchorloop/guide/concepts/#anchors
+[verification]: skills/coordinating/playbooks/verification.md
 
 ## Develop
 

@@ -15,7 +15,7 @@ anchorloop 不靠 pi-straw-boss 也能用，而 pi-straw-boss 的合併列車需
 
 | Session | pi-straw-boss 給它 | anchorloop 給它 |
 | --- | --- | --- |
-| 主 agent（`coordinator`） | 該分頁的指揮鏈：做計畫、派 worker、問 boss。 | `coordinating` skill：工作圖、計畫的任務與檢查點、brief、收下結果。循環：每個 todo 的 `metadata.anchor` 是它的檢查，worker 通過的執行就是協調者的 verify，兩個以上 worker 共同完成的改動，交給一位沒看過該改動的審查員。 |
+| 主 agent（`coordinator`） | 該分頁的指揮鏈：做計畫、派 worker、問 boss。 | `coordinating` skill：工作圖、任務檢查、整合檢查點，以及逐一核對子代理與任務的結果。 |
 | 塔台 | 在工作區的各個 main 之間轉送工作；轉送車廂單。 | 不需要什麼：它只轉送，loop 在它轉送去的 session 裡跑。 |
 | 整合員（`integ <project>`） | 收下並安排車廂，請塔台開列車。 | `integrating` skill 的 `receive-car` playbook。 |
 | 列車（`train <code>`） | 為一班列車開的獨立 session。 | `integrating` 與 `deploying` skill 的步驟。 |
@@ -31,27 +31,34 @@ main 的種類（`coordinator`、`integrator`、`standing`）是 pi-straw-boss �
 
 ## 協調者的計畫
 
-計畫就是 todo，每個 todo 的 `metadata.anchor` 指名它的檢查。
-brief 把這道檢查當成 `Anchor:` 那一行交給 worker，所以計畫、worker 的檢查與協調者的 verify 是同一道檢查。
+協調者為每項任務寫一個 todo，並在派工前定好 `check`。
+以該 todo 啟動子代理時，這道檢查會一併交給子代理。
+子代理跑自己的 anchor；協調者負責計畫留給自己的檢查，例如在整合後的程式樹上做一次完整建置。
 
-<!-- 圖：~/projects/pi-straw-boss 的 prompts/planning.md（graph、anchor、checkpoint metadata，blockedBy）；anchorloop 的 skills/coordinating/SKILL.md、skills/anchorloop/SKILL.md（Review、Delegation）、pi/close-guard.ts。 -->
+<!-- 圖：pi-straw-boss 的 prompts/planning.md（todo check、checkpoint、item）；anchorloop 的 skills/coordinating/SKILL.md 與 skills/anchorloop/SKILL.md（Review、Delegation）。 -->
 
 ```mermaid
 flowchart TD
-  plan["計畫：每項任務一個 todo<br/>graph；metadata 有 anchor、checkpoint、points"] -->|"brief 裡的 Anchor: 那一行"| worker["Worker"]
-  worker -->|"在協調者手上的那棵樹<br/>通過的執行"| verify["協調者的 verify"]
-  worker -->|"兩個以上 worker，<br/>或權限、migration、契約、資安"| review["一位沒看過<br/>這次改動的審查員"]
-  review -->|"P0 或 P1：窄範圍複查"| worker
-  verify --> guard["收尾守門從 todo 或<br/>Anchor: 那一行讀 anchor"]
+  plan["每項任務一個 todo<br/>各有檢查"] -->|"交代任務檢查"| worker["子代理跑自己的 anchor"]
+  worker -->|"差異與驗證紀錄"| verify["協調者核對結果"]
+  verify -->|"多項任務整合時"| join["在整合結果上跑檢查"]
+  verify -->|"循環規則要求審查"| review["一位沒看過<br/>這次改動的審查員"]
+  review -->|"P0 或 P1：縮小範圍複查"| worker
 ```
 
 <details>
 <summary>雙方各寫什麼</summary>
 
-anchorloop 的 `coordinating` skill 寫怎麼規劃；pi-straw-boss 的 planning prompt 寫出它在 sb 用的欄位與工具，要協調者每項任務寫一個 todo，帶 `subject`、`owner`、`description`、`blockedBy` 與 `graph`（`single-loop`、`fan-out/fan-in` 或 `orchestrator-worker`）。`metadata` 帶 `anchor`、`checkpoint` 與 `points`。
+anchorloop 的 `coordinating` skill 說明怎麼規劃；pi-straw-boss 的規劃指令提供 todo 欄位：`subject`、`owner`、`description`、`blockedBy`、`graph`、`check`、`points` 與 `metadata.checkpoint`。
+pi-todo-ledger 為綁定分支的 todo 記錄實際執行的驗證，也認列以該 todo 啟動的子代理所做的合格執行。
+收尾守門優先讀 todo 的結構化 `check`，只有沒寫 `check` 才查舊欄位，例如 `metadata.anchor`；協調者若在子代理負責該 todo 期間另做改動，依協調者自己工作階段的 anchor 判斷。
+完整的優先順序與適用範圍見[收尾守門參考](/anchorloop/zh-tw/reference/how-it-works/the-close-guard/)。
 
-anchorloop 把 `metadata.anchor` 讀成該任務自己的檢查，收尾守門用它判斷協調者在該 todo 進行中所做的變更；綁到子代理執行的 todo 是子代理的工作，所以協調者在它旁邊做的變更，以 session 的 `Anchor:` 那一行判斷。
-協調者審的是每個 worker 的 diff，不是它的回報；只有自己的改動或整合改變了 worker 通過的那棵樹時，才再跑一次檢查。
+協調者讀各子代理的改動差異，並核對 ledger 的驗證紀錄；只有子代理的回報還不夠。
+如果 todo 要求的檢查已在接收的提交上通過，且 ledger 認列，就不用因為換了工作階段而重跑。
+提交有變動時，依[重跑規則](/anchorloop/zh-tw/guide/concepts/#anchor)處理。
+多項任務整合後，在整合結果上跑檢查點自己的檢查。
+每份計畫都須核對所有任務與子代理的結果；[逐項查證](/anchorloop/zh-tw/guide/skills/)則是計畫明定需要時才用的 playbook。
 
 </details>
 
