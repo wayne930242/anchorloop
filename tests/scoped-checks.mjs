@@ -1,10 +1,13 @@
 // Scoped checks for edits (docs/specs/2026-12-23-scoped-checks/spec.md), driven through the loaded extension.
 // Run: node --test tests/scoped-checks.mjs (tests/test_scoped_checks.py runs it under pytest).
 import assert from "node:assert/strict";
+import childProcess from "node:child_process";
+import { EventEmitter } from "node:events";
 import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { test } from "node:test";
-import { agentDir, approve, area, base, check, checkout, opened, patchOf, put, session, trust, worktree } from "./scoped_checks_harness.mjs";
+import { agentDir, approve, area, base, check, checkout, layers, opened, patchOf, put, session, trust, worktree } from "./scoped_checks_harness.mjs";
 
 const quiet = (text) => assert.equal(text, "");
 const says = (text, ...parts) => { for (const part of parts) assert.ok(text.includes(part), `expected ${JSON.stringify(part)} in ${JSON.stringify(text)}`); };
@@ -122,6 +125,12 @@ test("only added lines of a successful edit count", async () => {
 	quiet(await s.edit("a.ts", "x\nBAD\n", { isError: true }));
 	const patch = "--- a.ts\n+++ a.ts\n@@ -1,2 +1,1 @@\n-gone\n one\n@@ -10,1 +9,3 @@\n+++ BAD\n ten\n+BAD\n\\ No newline at end of file\n";
 	says(await s.edit("a.ts", "BAD\n", { patch }), "a.ts:9,11");
+	// A last line that only gains or loses its newline is the same line.
+	const open = "\\ No newline at end of file\n", head = "--- a.ts\n+++ a.ts\n";
+	quiet(await s.edit("a.ts", "BAD\nnext\n", { patch: `${head}@@ -1,1 +1,2 @@\n-BAD\n${open}+BAD\n+next\n` }));
+	quiet(await s.edit("a.ts", "BAD", { patch: `${head}@@ -1,2 +1,1 @@\n-BAD\n-next\n+BAD\n${open}` }));
+	says(await s.edit("a.ts", "BAD\nBAD\n", { patch: `${head}@@ -1,1 +1,2 @@\n-BAD\n${open}+BAD\n+BAD\n` }), "a.ts:2");
+	says(await s.edit("a.ts", "one\nBAD", { patch: `${head}@@ -1,2 +1,2 @@\n-BAD\n one\n+BAD\n${open}` }), "a.ts:2");
 	const other = await opened(async () => {
 		const call = await s.begin("read", { path: "a.ts" });
 		const text = await s.finish(call, undefined, false);
@@ -244,6 +253,18 @@ test("the innermost applicable route wins, and duplicates and malformed entries 
 	lacks(bodies, "/bin/sh");
 });
 
+test("a configuration problem that did not fit is reported by the next edit, and an unreadable folder stands alone", async () => {
+	const dir = area(), umbrella = join(dir, "umbrella"), root = checkout(join(umbrella, "app")), s = await session(root);
+	put(join(umbrella, ".pi/layer.json"), {}); trust(umbrella);
+	for (let i = 10; i < 50; i++) check(umbrella, `long-${i}`, {}, { fix: "x".repeat(200) });
+	put(join(root, ".pi/checks/broken.route.json"), "{");
+	lacks(await s.write("a.ts", "BAD\n"), "broken.route.json");
+	fs.rmSync(join(umbrella, ".pi/checks"), { recursive: true }); check(umbrella, "kept", {}, {});
+	says(await s.write("b.ts", "BAD\n"), "kept", "broken.route.json");
+	fs.chmodSync(join(root, ".pi/checks"), 0o000);
+	try { says(await s.write("c.ts", "BAD\n"), "kept", join(root, ".pi/checks")); } finally { fs.chmodSync(join(root, ".pi/checks"), 0o755); }
+});
+
 test("a checks folder reached through a link is not read", async () => {
 	const dir = area(), root = checkout(join(dir, "app")), other = join(dir, "other");
 	check(other, "planted", {}, {});
@@ -290,6 +311,19 @@ test("a runner needs an approval outside the checkout and receives only the matc
 	const wrong = [{ program: planted }, { program: linked }, { program: "sh" }, { args: [planted] }, { args: [`--file=${planted}`] }, { args: "x" }, { source: dir }, { checkout: other }, { id: "R" }, { program: join(base, "programs", "missing") }];
 	for (const [index, change] of wrong.entries()) { approve({ ...entry, ...change }); await refused(`w${index}.ts`); }
 	approve(entry, entry); await refused("dup.ts");
+	// A registry linked into a trusted layer is that layer's file: neither its own checks nor the checkout's may run by it.
+	const umbrella = join(dir, "umbrella"), app = checkout(join(umbrella, "app")), registry = join(agentDir, "anchorloop-runners.json");
+	put(join(umbrella, ".pi/layer.json"), {}); trust(umbrella);
+	check(umbrella, "ext", { path: "**/up.ts" }, { runner: "r" }); check(app, "ext", { path: "own.ts" }, { runner: "r" });
+	const both = [umbrella, app].map((source) => ({ ...entry, source, checkout: app })), within = await session(app);
+	approve(...both);
+	says((await run("up.ts", within)).text, "fix ext"); says((await run("own.ts", within)).text, "fix ext");
+	fs.rmSync(registry); fs.symlinkSync(put(join(umbrella, "runners.json"), { runners: both }), registry);
+	for (const name of ["up.ts", "own.ts"]) { fs.rmSync(join(app, name)); const { text, ran } = await run(name, within); says(text, "unavailable"); lacks(text, "fix ext"); assert.equal(ran, ""); }
+	fs.rmSync(registry);
+	const shared = put(join(umbrella, "tool.sh"), "#!/bin/sh\nexit 1\n"); fs.chmodSync(shared, 0o755);
+	approve({ ...both[1], program: shared }); fs.rmSync(join(app, "own.ts"));
+	says((await run("own.ts", within)).text, "unavailable");
 	put(join(agentDir, "anchorloop-runners.json"), "{"); await refused("broken.ts");
 	approve({ ...entry, program: script("clean.sh", "cat > /dev/null; echo noise; exit 0") });
 	quiet(await s.write("clean.ts", "BAD\n"));
@@ -317,6 +351,30 @@ test("runners are bounded in time, output and number", async () => {
 	for (let i = 0; i < 12; i++) check(root, `n${i}`, {}, { runner: "count" });
 	says(await s.write("b.ts", "BAD\n"), "unavailable");
 	assert.equal(fs.readFileSync(log, "utf8").trim().split("\n").length, 4);
+});
+
+test("a runner that cannot start is unavailable, also when the system has no descriptors left", async () => {
+	const root = checkout(join(area(), "app")), s = await session(root), program = put(join(base, "programs", "no-interpreter"), "#!/nonexistent/interpreter\n");
+	fs.chmodSync(program, 0o755);
+	approve({ id: "r", source: root, checkout: root, program, args: [] });
+	check(root, "ext", {}, { runner: "r" });
+	says(await s.write("a.ts", "BAD\n"), "ext", "unavailable", "could not be started");
+	// Out of descriptors, Node's spawn returns a child without streams and emits the error on the next tick.
+	const { spawn } = childProcess;
+	childProcess.spawn = () => { const child = new EventEmitter(); process.nextTick(() => child.emit("error", new Error("spawn EMFILE"))); return child; };
+	syncBuiltinESMExports();
+	try { says(await s.write("b.ts", "BAD\n"), "ext", "unavailable", "could not be started"); } finally { childProcess.spawn = spawn; syncBuiltinESMExports(); }
+});
+
+test("the first edits of a batch share one load of the resolver, and a failed load is tried again", async () => {
+	const root = checkout(join(area(), "app"));
+	let loads = 0;
+	const s = await session(root, { loadLayers: async () => { if (++loads === 1) throw new Error("not yet"); await new Promise((done) => setTimeout(done, 20)); return layers(); } });
+	check(root, "c", {}, {});
+	says(await s.write("a.ts", "BAD\n"), "not yet");
+	for (const text of await Promise.all(["b.ts", "c.ts", "d.ts"].map((name) => s.write(name, "BAD\n")))) says(text, "fix c");
+	says(await s.write("e.ts", "BAD\n"), "fix c");
+	assert.equal(loads, 2);
 });
 
 test("a missing resolver disables scoped checks with a diagnostic and leaves the built-ins", async () => {
