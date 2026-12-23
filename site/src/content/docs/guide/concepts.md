@@ -1,6 +1,6 @@
 ---
 title: Concepts
-description: The one loop rule, anchors, the review rule, the close guard, and how friction becomes a rule.
+description: The one loop rule, anchors, the review rule, the close guard, and how friction gets fixed.
 ---
 
 anchorloop has two halves.
@@ -60,14 +60,14 @@ When a run settles after a file change with no passing run of the backticked anc
 The line never starts a turn; the agent answers it with the run, or with why the anchor does not apply.
 [The close guard](/anchorloop/reference/how-it-works/the-close-guard/) lists exactly what counts.
 
-## Friction becomes a rule
+## Friction is fixed at its root
 
-When an instruction misled an attempt, the agent notes what it said and what the attempt found, and `solid-loop` fixes the instruction at its root after the task.
+For bad instructions, checks, scripts or repeated manual work, the agent notes expected and actual, and `solid-loop` fixes the cause after the task.
 
 <details>
-<summary>The two classes</summary>
+<summary>How `apply-friction` acts</summary>
 
-- **Misdirection**: the instruction states or implies something the attempt found false. The `apply-friction` playbook corrects or deletes that line.
-- **Gap**: no instruction in use states the fact found. The playbook places it where it belongs, preferring a mechanism (an architecture, script, lint, or test) over prose.
+- **Check or script** (miss, false alarm, opaque error, slow or broken, done twice by hand): a regression runs red on the case, then the check or script is fixed or added.
+- **Instruction**: false lines are corrected or deleted, gaps placed; prose states why no mechanism works.
 
 </details>

@@ -1,11 +1,11 @@
 # How anchorloop's extensions work
 
-The full behavior behind the [README](../README.md). The skills tell an agent how to work; the two pi extensions below catch what is cheap to catch in code, and neither starts a turn or registers a tool.
+The full behavior behind the [README](../README.md). The skills tell an agent how to work; the two pi extensions below catch what is cheap to catch in code, and neither starts a turn. `pi/validate-tool-use.ts` alone registers a tool, `scoped_check`, with its `/scoped-check` command.
 
 | Extension | What it does | Section |
 | --- | --- | --- |
 | `pi/close-guard.ts` | Adds one line when a run settles after this session changed a file with no passing run of its anchor since. | [The close guard](#the-close-guard) |
-| `pi/validate-tool-use.ts` | Validates skills, instruction files, and specs after each edit. | [Validators](#validators) |
+| `pi/validate-tool-use.ts` | Validates skills, instruction files, and specs after each edit, and runs your scoped checks on the added lines. | [Validators](#validators) |
 
 ## The close guard
 
@@ -51,6 +51,7 @@ Everything is read from the branch, so a resumed or reloaded session reads the s
 ## Validators
 
 Skill and instruction files drift in small ways that are cheap to catch the moment they are written.
+The same handler runs a project's [scoped checks](https://wayne930242.github.io/anchorloop/guide/scoped-checks/), which comment on the lines an edit adds.
 
 <details>
 <summary>What is validated, and where the rules live</summary>

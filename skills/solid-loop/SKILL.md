@@ -15,7 +15,7 @@ Put each fact where it stays true: every task type, the `anchorloop` core; one t
 
 ## Mechanism
 
-Prefer architecture that removes the wrong path, scripts for repeated deterministic work, then types, lint or tests. Enforce skipped checks with a pi hook or validator. Hook, validator, lint and test errors name the fix. Run red on recorded mistakes; use the same command locally and in CI. Where violations predate the check, make it report their count and fail only on additions; track cleanup as a follow-up. Reserve prose for judgment; say why no check works. A missed written rule is a repeat: escalate enforcement in the same change per `anchorloop` Findings.
+Prefer architecture that removes the wrong path, scripts for repeated deterministic work, then types, lint or tests. Enforce skipped checks with a pi hook or validator, or [`scoped_check`](https://wayne930242.github.io/anchorloop/guide/scoped-checks/) for literal text on added lines (`preview`, then run it red on a real edit). Hook, validator, lint and test errors name the fix. Run red on recorded mistakes; use the same command locally and in CI. Where violations predate the check, make it report their count and fail only on additions; track cleanup as a follow-up. Reserve prose for judgment; say why no check works. A missed written rule is a repeat: escalate enforcement in the same change per `anchorloop` Findings.
 
 ## Hold the Size
 
@@ -28,8 +28,7 @@ Pair each added sentence with a merge or deletion in the same file, so the file 
 - **Leading words**: anchor behavior with compact pretrained concepts (*tight*, *red*, *tracer*) instead of spelled-out explanations.
 - **Description as hook**: write the situation, in the user's own words, that should send a run here, assertively, because models under-trigger.
 - **Completion criteria**: make each checkable, and demanding enough to drive thorough legwork.
-- **Explain why**: put the consequence beside the rule; reserve capitals and absolutes for the one rule that causes real damage, stated once.
-- **Positive steering**: state the target behavior, because a prohibition names the unwanted pattern; keep a negation only as a red line an observed failure earned, with its reason beside it. The validator flags red-line inflation as an advisory.
+- **Explain why, steer positively**: state the target with its consequence, because a prohibition names the unwanted pattern; keep a negation, capital or absolute only as a red line an observed failure earned, stated once.
 - **Pin derived copies**: record the upstream path and revision beside the credit of anything derived from another source.
 
 ## Playbooks

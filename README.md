@@ -44,7 +44,7 @@ shared              grilling · domain-modeling · human-feedback (uat) · agent
 | File | What it does |
 | --- | --- |
 | `pi/close-guard.ts` | Adds one line when a run settles after a file change with no passing run of its anchor since; never starts a turn. |
-| `pi/validate-tool-use.ts` | Validates skills, instruction files, and specs after each edit. |
+| `pi/validate-tool-use.ts` | Validates skills, instruction files, and specs after each edit, and comments on added lines with your [scoped checks](https://wayne930242.github.io/anchorloop/guide/scoped-checks/). |
 
 3.0.0 removed the loop book, the anchor gate, the decision tool, second thought, and stream rules; [docs/migration-3.0.md](docs/migration-3.0.md) lists what to change.
 

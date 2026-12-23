@@ -12,6 +12,7 @@ description: 用四個步驟走完第一個任務。
 
 - 收尾守門的一行提醒：執行停下時，檔案改過之後 anchor 沒有通過的執行，例如 ``anchorloop: no passing run of `pytest -q` after the last change.``。它不會開啟新的一輪。
 - 編輯 skill、指令檔或 spec 後附上的驗證器建議。
+- 編輯新增了某個[即時檢查](/anchorloop/zh-tw/guide/scoped-checks/)要找的文字時，附上一行 `scoped check`。
 
 [擴充功能參考](/anchorloop/zh-tw/reference/how-it-works/)寫明各自何時出現。
 
