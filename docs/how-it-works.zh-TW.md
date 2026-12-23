@@ -1,11 +1,11 @@
-# anchorloop 擴充功能的運作方式 <!-- source: docs/how-it-works.md @ 4dadca7 -->
+# anchorloop 擴充功能的運作方式 <!-- source: docs/how-it-works.md @ 446017c -->
 
-[README](../README.zh-TW.md) 背後的完整行為。skill 告訴 agent 怎麼工作；下面兩個 pi extension 只在程式碼裡抓便宜就抓得到的事，兩者都不會多開一輪，也不註冊工具。
+這裡詳述 [README](../README.zh-TW.md) 提到的功能。技能告訴代理怎麼工作，兩個 pi 擴充功能則負責能快速判斷的檢查，都不會啟動新一輪對話。只有 `pi/validate-tool-use.ts` 會註冊工具 `scoped_check` 和對應的 `/scoped-check` 指令。
 
 | Extension | 作用 | 章節 |
 | --- | --- | --- |
 | `pi/close-guard.ts` | 一次執行停下時，若這個 session 改過檔案之後 anchor 沒有通過的執行，就加上一行提醒。 | [收尾守門](#the-close-guard) |
-| `pi/validate-tool-use.ts` | 每次編輯後驗證 skill、指令檔與 spec。 | [驗證器](#validators) |
+| `pi/validate-tool-use.ts` | 每次編輯後驗證 skill、指令檔與 spec，並對新增的行執行你的即時檢查。 | [驗證器](#validators) |
 
 ## 收尾守門
 
@@ -51,6 +51,7 @@ anchorloop: no passing run of `pytest -q` after the last change under #3.
 ## 驗證器
 
 skill 與指令檔常有小地方偏掉，寫下的當下最容易便宜地抓到。
+同一個處理程序也執行專案的[即時檢查](https://wayne930242.github.io/anchorloop/zh-tw/guide/scoped-checks/)，對編輯新增的行提出建議。
 
 <details>
 <summary>驗證什麼，規則放在哪裡</summary>
