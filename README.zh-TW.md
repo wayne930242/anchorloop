@@ -44,7 +44,7 @@ anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
 | 檔案 | 作用 |
 | --- | --- |
 | `pi/close-guard.ts` | 執行停下時，若檔案改過之後 anchor 沒有通過的執行，就加上一行提醒；不會開啟新的一輪。 |
-| `pi/validate-tool-use.ts` | 每次編輯後驗證 skill、指令檔與 spec。 |
+| `pi/validate-tool-use.ts` | 每次編輯後驗證 skill、指令檔與 spec，並用你的[即時檢查](https://wayne930242.github.io/anchorloop/zh-tw/guide/scoped-checks/)對新增的行提出建議。 |
 
 3.0.0 移除了 loop book、anchor gate、decision 工具、second thought 與串流規則；[docs/migration-3.0.md](docs/migration-3.0.md) 列出要改的地方。
 

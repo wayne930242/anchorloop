@@ -12,6 +12,7 @@ description: Four steps through a first task.
 
 - One line from the close guard when the run settled after a file change with no passing anchor run since, such as ``anchorloop: no passing run of `pytest -q` after the last change.`` It never starts a turn.
 - Validator suggestions appended to an edit of a skill, an instruction file, or a spec.
+- A `scoped check` line on an edit that adds text one of your [scoped checks](/anchorloop/guide/scoped-checks/) looks for.
 
 [The extension reference](/anchorloop/reference/how-it-works/) says exactly when each appears.
 
