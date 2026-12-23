@@ -5,7 +5,7 @@ description: Comment on the lines an edit adds, with checks you create from a ba
 
 A scoped check is a rule of your own that comments on an edit: when a line that pi's `edit` or `write` adds holds a given text, in a given set of files, the fix appears on that tool result.
 It comments and leaves the edit as it is.
-The checks run inside `pi/validate-tool-use.ts`, so installing anchorloop from npm or git is the whole setup; turning that extension off turns them off together with the built-in validators.
+Scoped checks run inside `pi/validate-tool-use.ts` starting with anchorloop 3.19.0. Turning that extension off disables both scoped checks and the built-in validators.
 When you [load anchorloop from a local checkout](/anchorloop/guide/install/#work-from-a-checkout), run `npm install --omit=peer` in it once, which installs the [pi-layers](https://github.com/wayne930242/pi-layers) library the checks use.
 
 ## When to use one
@@ -17,7 +17,7 @@ When you [load anchorloop from a local checkout](/anchorloop/guide/install/#work
 | The literal also matches good lines, and the matched lines alone tell them apart | A scoped check with an [approved runner](#approved-runners) |
 | Deciding takes the whole file, other files, or judgment | A test, a reviewer, or an instruction |
 
-An agent that gets a correction of the second or third kind creates the check, previews it, and [proves it on a real edit](#prove-it-on-a-real-edit). Approving a runner stays with you.
+For immediate advice on a literal, create a check and preview it. If it needs a runner, approve that program yourself before you [try a real edit](#prove-it-on-a-real-edit). An edit comment cannot replace a failing regression test.
 
 ## Create a check
 
@@ -146,7 +146,7 @@ When one folder has two route files with the same ID and either matches, the ID 
 - The literal also matches inside comments and strings.
 
 These stay quiet: deletions alone, a failed edit, `read`, `bash` and other tools (including edits made through the shell), an edit that returns no readable patch, and a write whose previous content is unknown (a file over 1 MiB, or a second change to the same file in one batch).
-A very large rewrite reports only the lines that are certainly new.
+The extension keeps up to 8 MiB of previous content across concurrent writes. A write beyond that budget gets no scoped checks. A very large rewrite reports only the lines that are certainly new.
 
 ## Read the result
 
@@ -168,7 +168,7 @@ A quiet edit is no evidence that a task passed: run the task's own anchor.
 Check files are read at every edit, so a created, changed, or deleted check applies from the next successful edit without `/reload`. The same holds for layer trust and runner approvals.
 
 A check goes quiet without notice when its files move outside `path`, the text it looks for is renamed, the dependency leaves the nearest `package.json`, or that manifest gains a second framework.
-After such a change, preview the bad line again. Delete a check once a linter rule or a test covers it.
+An untrusted layer or an unreadable trust file can also drop checks silently. A `did not run` error may appear only once per session. After that error or a change to trust, layers or dependencies, preview the bad line again. Delete a check once a linter rule or a test covers it.
 
 ## Approved runners
 
@@ -224,7 +224,7 @@ Add an entry to `~/.pi/agent/anchorloop-runners.json` (under `$PI_CODING_AGENT_D
 
 `source` and `checkout` are absolute paths written in full, without `~`; the "not approved" message prints both.
 Linked worktrees share the approval of their main checkout. Another repository, or a moved one, needs its own entry, and each combination of `id`, `source`, and `checkout` has one entry.
-The registry, the program, and the files in `args` live outside the project.
+Keep the registry, program and files in `args` outside the checkout and all applicable layers. An enclosing personal layer that already contains the registry location, such as your home folder, is exempt from the layer restriction.
 
 Then prove both directions on real edits: `import m from "moment"` gets the finding, and `const moment = now();` stays quiet.
 

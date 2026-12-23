@@ -26,9 +26,10 @@ Without it the two skills list the screenshot or frame paths in the reply instea
 
 ## Work from a checkout
 
-A local checkout loads in place, so edits take effect on `/reload`:
+Install dependencies for scoped checks once. A local checkout loads in place, so extension code changes take effect on `/reload`:
 
 ```bash
+npm --prefix /path/to/anchorloop install --omit=peer
 pi install /path/to/anchorloop
 ```
 

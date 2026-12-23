@@ -1,6 +1,6 @@
 # anchorloop 擴充功能的運作方式 <!-- source: docs/how-it-works.md @ 446017c -->
 
-這裡詳述 [README](../README.zh-TW.md) 提到的功能。技能告訴代理怎麼工作，兩個 pi 擴充功能則負責能快速判斷的檢查，都不會啟動新一輪對話。只有 `pi/validate-tool-use.ts` 會註冊工具 `scoped_check` 和對應的 `/scoped-check` 指令。
+這裡詳述 [README](../README.zh-TW.md) 提到的功能。skill 告訴 agent 怎麼工作，兩個 pi 擴充功能則負責能快速判斷的檢查，都不會啟動新一輪對話。只有 `pi/validate-tool-use.ts` 會註冊工具 `scoped_check` 和對應的 `/scoped-check` 指令。
 
 | Extension | 作用 | 章節 |
 | --- | --- | --- |

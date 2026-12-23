@@ -26,9 +26,10 @@ pi install npm:pi-better-show
 
 ## 從本機 checkout 使用
 
-本機 checkout 會直接載入，改完 `/reload` 就生效：
+先安裝一次即時檢查需要的相依套件。本機 checkout 會直接載入，修改擴充功能的程式碼後，執行 `/reload` 就生效：
 
 ```bash
+npm --prefix /path/to/anchorloop install --omit=peer
 pi install /path/to/anchorloop
 ```
 
