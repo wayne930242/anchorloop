@@ -65,6 +65,8 @@ function execute(program: string, args: string[], request: string, signal?: Abor
 	return new Promise((done) => {
 		if (signal?.aborted) return done({ unavailable: "cancelled" });
 		const child = spawn(program, args, { cwd: parse(process.execPath).root, env: environment(), shell: false, detached: POSIX, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+		// First of all: out of descriptors, the child has no streams and this event is all that comes.
+		child.on("error", () => settle({ unavailable: "could not be started" }));
 		let size = 0, exited = false, settled = false;
 		/** Ends the runner with the processes it started: they share its group. */
 		const kill = () => { try { if (POSIX && child.pid) process.kill(-child.pid, "SIGKILL"); else child.kill("SIGKILL"); } catch { /* Already gone. */ } };
@@ -74,20 +76,19 @@ function execute(program: string, args: string[], request: string, signal?: Abor
 			clearTimeout(timer);
 			signal?.removeEventListener("abort", cancel);
 			if (!exited) kill();
-			for (const stream of [child.stdin, child.stdout, child.stderr]) stream.destroy();
+			for (const stream of [child.stdin, child.stdout, child.stderr]) stream?.destroy();
 			done(outcome);
 		};
 		const cancel = () => settle({ unavailable: "cancelled" });
 		const timer = setTimeout(() => settle({ unavailable: `timed out after ${TIMEOUT_MS} ms` }), TIMEOUT_MS);
 		signal?.addEventListener("abort", cancel, { once: true });
 		const count = (chunk: Buffer) => { size += chunk.length; if (size > OUTPUT_BYTES) settle({ unavailable: `wrote more than ${OUTPUT_BYTES} bytes of output` }); };
-		child.stdout.on("data", count);
-		child.stderr.on("data", count);
+		child.stdout?.on("data", count);
+		child.stderr?.on("data", count);
 		// A runner that decides without reading its input closes the pipe early.
-		child.stdin.on("error", () => {});
-		child.on("error", () => settle({ unavailable: "could not be started" }));
+		child.stdin?.on("error", () => {});
 		child.on("exit", () => { exited = true; kill(); });
 		child.on("close", (code) => settle(code === 0 ? "clean" : code === 1 ? "finding" : { unavailable: code === null ? "ended by a signal" : `exited with ${code}` }));
-		child.stdin.end(request);
+		child.stdin?.end(request);
 	});
 }
