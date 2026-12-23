@@ -16,11 +16,11 @@ HARNESS = """
 const [extensionUrl, toolName, filePath, cwd] = process.argv.slice(1);
 const { default: register } = await import(extensionUrl);
 let handler;
-register({ on: (event, fn) => { if (event === "tool_result") handler = fn; } });
+register({ on: (event, fn) => { if (event === "tool_result") handler = fn; }, registerTool() {}, registerCommand() {} });
 const original = [{ type: "text", text: "ok" }];
 const result = await handler(
   { toolName, input: { path: filePath }, content: original, isError: false },
-  { cwd },
+  { cwd, isProjectTrusted: () => false },
 );
 console.log(JSON.stringify(result ?? null));
 """

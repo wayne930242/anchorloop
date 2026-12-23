@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { agentDir, approve, area, base, check, checkout, opened, put, session, trust, worktree } from "./scoped_checks_harness.mjs";
+import { agentDir, approve, area, base, check, checkout, opened, patchOf, put, session, trust, worktree } from "./scoped_checks_harness.mjs";
 
 const quiet = (text) => assert.equal(text, "");
 const says = (text, ...parts) => { for (const part of parts) assert.ok(text.includes(part), `expected ${JSON.stringify(part)} in ${JSON.stringify(text)}`); };
@@ -32,6 +32,8 @@ test("creation refuses to overwrite, to leave its root, and invalid fields", asy
 	const dir = area(), root = checkout(join(dir, "app")), s = await session(root);
 	const valid = { action: "create", root, id: "a", path: "**/*.ts", trigger: "BAD", fix: "first" };
 	says(await s.tool(valid), "a.route.json");
+	says(await s.tool({ ...valid, id: "blank", package: "", import: "", runner: "" }), "blank.route.json");
+	for (const kind of ["route", "body"]) fs.rmSync(join(root, `.pi/checks/blank.${kind}.json`));
 	says(await s.tool({ ...valid, fix: "second" }), "error:", "already exists");
 	assert.equal(JSON.parse(fs.readFileSync(join(root, ".pi/checks/a.body.json"), "utf8")).fix, "first");
 	check(root, "hand", {}, {}, "named-otherwise");
@@ -154,6 +156,25 @@ test("a write is compared with what the file held before it", async () => {
 	says(await s.write("blocked.ts", "BAD\n"), "blocked.ts:1");
 });
 
+test("a write's additions are the complement of a longest common subsequence, and a long rewrite reports only certain ones", async () => {
+	const { writeAdditions, patchAdditions } = await import("../pi/support/scoped-checks/delta.ts");
+	let seed = 7;
+	const below = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return (seed >>> 16) % n; };
+	const lcs = (a, b) => { const row = new Array(b.length + 1).fill(0); for (const x of a) { let corner = 0; b.forEach((y, j) => { const up = row[j + 1]; row[j + 1] = x === y ? corner + 1 : Math.max(up, row[j]); corner = up; }); } return row.at(-1); };
+	const isWithin = (part, whole) => { let at = 0; for (const line of whole) if (line === part[at]) at++; return at === part.length; };
+	const text = (lines) => lines.map((line) => `${line}\n`).join("");
+	for (let round = 0; round < 3000; round++) {
+		const make = () => Array.from({ length: below(12) }, () => "abcd"[below(4)]), a = make(), b = make();
+		const added = writeAdditions(text(a), text(b)), numbers = new Set(added.map(({ line }) => line)), kept = b.filter((_, i) => !numbers.has(i + 1));
+		const at = JSON.stringify([a, b, added]);
+		assert.ok(added.every(({ line, text }) => b[line - 1] === text), at);
+		assert.ok(isWithin(kept, a), at); assert.equal(kept.length, lcs(a, b), at);
+		if (a.length && b.length && text(a) !== text(b)) assert.ok(patchAdditions(patchOf(text(a), text(b))).every(({ line, text }) => b[line - 1] === text), at);
+	}
+	const lines = (tag) => Array.from({ length: 1500 }, (_, i) => `${tag}${i}`), found = writeAdditions(text([...lines("old"), "BAD old"]), text(["BAD old", ...lines("new"), "BAD new"]));
+	assert.equal(found.length, 1501); assert.ok(!found.some(({ text }) => text === "BAD old")); assert.deepEqual(found.at(-1), { line: 1502, text: "BAD new" });
+});
+
 test("a linked checkout uses its own checks and the trusted layers of the folder it stands in", async () => {
 	const dir = area(), umbrella = join(dir, "umbrella"), main = checkout(join(umbrella, "app"));
 	put(join(umbrella, ".pi/layer.json"), {}); trust(umbrella);
@@ -258,6 +279,9 @@ test("a runner needs an approval outside the checkout and receives only the matc
 	const tree = worktree(root, join(dir, "tree"));
 	check(tree, "ext", {}, { fix: "Rewrite it.", runner: "r" });
 	says((await run("a.ts", await session(tree))).text, "Rewrite it.");
+	const sibling = put(join(tree, "tool.sh"), "#!/bin/sh\nexit 1\n"); fs.chmodSync(sibling, 0o755);
+	approve({ ...entry, program: sibling }); await refused("sibling.ts");
+	approve(entry);
 	const other = checkout(join(dir, "other"));
 	check(other, "ext", {}, { runner: "r" });
 	await refused("a.ts", await session(other));
