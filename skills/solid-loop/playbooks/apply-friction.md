@@ -1,15 +1,15 @@
 # Apply friction notes
 
-**You own one action per note.** A note pairs what an instruction said (`Led by`) with what the run found (`Found`).
+**Own one action per note.** Pair `Led by` (instruction or expected behavior) with `Found` (observed result).
 
-1. A note with no before/after contrast (the failed attempt and what revealed the cause) gets no placement; record it as unsupported.
-2. **Misdirection**, when `Led by` states or implies something `Found` contradicts: rewrite that line to state what `Found` established, or delete it.
-3. **Gap**, when no instruction in use states the `Found` fact: search the agent system for it. When it exists, sharpen the pointer or description that should have led there; when it does not, write it as one direct sentence where **Placement** puts it. A fact that names a SHA, tool version, or run-specific path becomes the durable rule or a check, because the detail drifts. A tool slip no instruction owns needs no placement.
-4. Choose the **Mechanism** before writing prose, then **Hold the Size**. An action that stays prose says why no higher level held it.
+1. Require a failed attempt and evidence of its cause, or two manual runs of the same task; otherwise mark unsupported. A tool slip no instruction or script owns needs no rule.
+2. Choose **Mechanism** first and **Hold the Size**. For misses, false alarms, opaque errors, slow or broken scripts or work done manually twice, run a regression red on the case, then fix or add the check or script itself. For instruction fixes below, state why no stronger mechanism works.
+3. **Misdirection:** rewrite or delete the line `Found` contradicts, including implications.
+4. **Gap:** search the agent system. Sharpen the pointer or description for an existing fact; otherwise place one sentence per **Placement**. Turn SHAs, versions and run paths into durable rules or checks.
 
 **Reply:** one pair per note:
 
 ```text
-Friction: <Found> (misdirection | gap)
-Action: <corrected line | sharpened pointer | placed at <location> | enforced by <check> | unsupported>
+Friction: <Found> (check | script | misdirection | gap | unsupported)
+Action: <red case and repair | line or pointer changed | location | unsupported>
 ```

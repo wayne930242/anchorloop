@@ -1,13 +1,13 @@
 ---
 name: solid-loop
-description: Use when creating, editing, or auditing agent skills and instructions, applying friction notes, or bootstrapping or overhauling a project's agent system.
+description: Use when creating, editing or auditing agent skills and instructions, applying friction notes, repairing checks or scripts after friction, or bootstrapping or overhauling an agent system.
 ---
 
 # Solid Loop
 
 Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md). Anchor on the project's validator command (here, `uv run python hooks/validate_all.py .`). Non-command checks are the todo's verdicts: clean `validate-tool-use` results when there is no validator, the no-op test for edited sections, and, for a recorded failure, a fresh-context rerun that shows the failure is gone or `rerun: n/a — <reason>` when no safe slice exists ([author-skill](playbooks/author-skill.md)).
 
-The root virtue is **predictability**: each instruction sends the next run straight to the work, with no detour and no unneeded read.
+For **predictability**, cut detours and unnecessary reads from the next run.
 
 ## Placement
 
@@ -15,7 +15,7 @@ Put each fact where it stays true: every task type, the `anchorloop` core; one t
 
 ## Mechanism
 
-Enforce at the highest level that works, because nothing fails when an agent skips prose: architecture that removes the wrong path; a script for repeated deterministic work; a type, lint, or test; a tool-loop lever (pi extension hook, validator) for a check the model demonstrably skips, with a message that names the fix. Prove the check fails on the recorded mistake. A check that existing code already violates fails only on additions; the same command runs locally and in CI. Prose is for judgment calls. A fact the agent system already states in prose that a run still missed is a repeat: escalate its enforcement in the same change.
+Prefer architecture that removes the wrong path, scripts for repeated deterministic work, then types, lint or tests. Enforce skipped checks with a pi hook or validator. Hook, validator, lint and test errors name the fix. Run red on recorded mistakes; use the same command locally and in CI. Where violations predate the check, make it report their count and fail only on additions; track cleanup as a follow-up. Reserve prose for judgment; say why no check works. A missed written rule is a repeat: escalate enforcement in the same change per `anchorloop` Findings.
 
 ## Hold the Size
 
@@ -34,7 +34,7 @@ Pair each added sentence with a merge or deletion in the same file, so the file 
 
 ## Playbooks
 
-- [apply-friction](playbooks/apply-friction.md): friction notes from a run an instruction misled.
+- [apply-friction](playbooks/apply-friction.md): instruction, check, script or manual-work friction.
 - [author-skill](playbooks/author-skill.md): creating or editing a skill, playbook, or instruction file directly.
 - [bootstrap](playbooks/bootstrap.md): building or overhauling a project's agent system from investigation runs.
 
