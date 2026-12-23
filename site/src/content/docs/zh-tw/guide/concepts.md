@@ -1,6 +1,6 @@
 ---
 title: 概念
-description: 唯一的循環規則、anchor、審查規則、收尾守門，以及 friction 怎麼變成規則。
+description: 唯一的循環規則、anchor、審查規則、收尾守門，以及 friction 怎麼修掉。
 ---
 
 anchorloop 有兩半。
@@ -60,14 +60,14 @@ P0 和 P1 會擋住合併，並只窄範圍複查那些發現和修正改到的�
 這一行不會開啟新的一輪；agent 用那次執行回應，或說明這個 anchor 為什麼不適用。
 [收尾守門](/anchorloop/zh-tw/reference/how-it-works/the-close-guard/)列出確切什麼算數。
 
-## Friction 變成規則
+## Friction 從根源修掉
 
-某條指令誤導了一次嘗試時，agent 記下它怎麼說、嘗試發現了什麼，任務結束後由 `solid-loop` 從根本修正那條指令。
+指令、檢查、腳本出問題或手動重工時，agent 記下預期與實際，任務後由 `solid-loop` 從根源修正。
 
 <details>
-<summary>兩個類別</summary>
+<summary>`apply-friction` 怎麼處理</summary>
 
-- **Misdirection**：指令所說或暗示的，被嘗試推翻。`apply-friction` playbook 修正或刪除那一行。
-- **Gap**：沒有任何使用中的指令寫出發現的事實。playbook 把它放到該放的地方，優先用機制（架構、腳本、lint 或測試）而不是文字。
+- **檢查或腳本**（漏抓、誤報、錯誤訊息不明、太慢或壞掉、手動做兩次）：先讓回歸測試在該案例上失敗，再修或新增檢查、腳本。
+- **指令**：錯的那行改掉或刪掉，缺的補到該放的地方；只靠文字時要說明為何沒有機制可用。
 
 </details>

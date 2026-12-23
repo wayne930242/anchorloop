@@ -26,4 +26,4 @@ Propose the smallest correction that removes the friction where it originates, p
 
 ## 4. Hand off
 
-Return the confirmed chain as decision input to `coding` for a source fix, or to `writing` for a document fix. When the feedback conveys a preference or convention rather than an isolated bug, place it by `solid-loop`'s Placement. A correction of a mistake an instruction already forbids is a repeat: invoke `solid-loop` to raise its enforcement.
+Return the confirmed chain as decision input to `coding` for a source fix, or to `writing` for a document fix. For a preference or convention rather than an isolated bug, place it by `solid-loop`'s Placement. On a repeat per `anchorloop` Findings (first user code/process correction included), raise enforcement via `solid-loop`.

@@ -23,7 +23,7 @@ Map each requirement to the diff and report missing or partial behavior, behavio
 
 ### Beyond the diff
 
-Check serialized shapes and their other-language readers, flags, timing, teardown, and pinned dependency source. Separate confirmed risks from cleared risks. Name each finding's class as a slug, reusing one `git log --format='%(trailers:key=Finding-class,valueonly)'` already lists. Search `git log --grep='Finding-class: <slug>'` and the touched files' `git log -- <path>`; when they, the brief, or a ticket show the class found before, mark it `repeat: <earlier finding or commit>`, and rate a repeat fixed without a class check that fails on each recorded instance P1.
+Check serialized shapes and other-language readers, flags, timing, teardown and pinned dependency source. Separate confirmed from cleared risks. Slug each finding's class, reusing one `git log --format='%(trailers:key=Finding-class,valueonly)'` lists. Search `git log --grep='Finding-class: <slug>'` and the touched files' `git log -- <path>`; when they, the brief or a ticket show a repeat per `anchorloop` Findings (first user code/process correction included), mark it `repeat: <evidence>`; a repeat fix lacking a class check red on each recorded case is P1.
 
 Run failed load-bearing scenarios on the base too. Report base failures separately; block only when the diff copies or newly reaches them. Test new behavior on the diff and judge performance by the [benchmark checklist](../../coding/references/benchmark-checklist.md).
 
