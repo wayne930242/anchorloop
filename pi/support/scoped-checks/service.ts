@@ -21,6 +21,10 @@ const readSource = (path: string) => { const file = readRegular(path, SOURCE_BYT
 const given = (value: string | undefined | null) => value || undefined;
 
 export function scopedChecks(loadLayers: () => Promise<Layers>) {
+	let loading: Promise<Layers> | undefined;
+	/** The library, loaded once: Pi's module loader hands a second import of a module still loading its unfinished exports. A failed load is tried again. */
+	const library = () => loading ??= loadLayers().catch((error: unknown) => { loading = undefined; throw error; });
+
 	/** Configuration problems already reported by this session, each version of a file once: they match no particular edit. */
 	const told = new Set<string>();
 	const once = (problems: readonly Problem[]) => problems.flatMap(({ file, message, stamp }) => {
@@ -36,7 +40,7 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 	}
 
 	async function diagnose(session: Session, edit: Edit, path: string): Promise<string[]> {
-		const layers = await loadLayers(), { checkout, sources } = situate(layers, session, path);
+		const layers = await library(), { checkout, sources } = situate(layers, session, path);
 		if (!checkout || !sources.length) return [];
 		const subject = subjectOf(path, layers.logicalPath(path), checkout.root, edit.additions, () => edit.text ?? readSource(path));
 		const { verdicts, problems } = judgeRoutes(sources, subject), shown = shownPath(path, session.cwd);
@@ -67,7 +71,7 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 			const route: Route = parseRoute(defined({ id: input.id, path: input.path, trigger: input.trigger, package: given(input.package), import: given(input.import) }));
 			const body: Body = parseBody(defined({ fix: input.fix === undefined ? undefined : oneLine(input.fix), runner: given(input.runner) }));
 			if (!input.root) throw new Error('"root" must name the folder the check belongs to');
-			const root = physical(toolTarget(input.root, session.cwd)), layers = await loadLayers(), here = situate(layers, session, physical(session.cwd)), there = situate(layers, session, root);
+			const root = physical(toolTarget(input.root, session.cwd)), layers = await library(), here = situate(layers, session, physical(session.cwd)), there = situate(layers, session, root);
 			const source = [...there.sources, ...here.sources].find((candidate) => candidate.root === root);
 			if (!source || !here.checkout) throw new Error(`${root} is neither the session's trusted checkout nor a trusted layer that applies to it${[...new Set([...here.notes, ...there.notes])].map((note) => `; ${note}`).join("")}`);
 			const dir = checksDir(source), files = { route: join(dir, route.id + ROUTE_SUFFIX), body: join(dir, route.id + BODY_SUFFIX) };
@@ -88,7 +92,7 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 			const { target, line } = input;
 			if (!target) throw new Error('"target" must name a file');
 			if (!line || /[\r\n]/.test(line)) throw new Error('"line" must be one sample added line');
-			const path = physical(toolTarget(target, session.cwd)), layers = await loadLayers(), { checkout, sources, notes } = situate(layers, session, path);
+			const path = physical(toolTarget(target, session.cwd)), layers = await library(), { checkout, sources, notes } = situate(layers, session, path);
 			const subject: Subject = subjectOf(path, layers.logicalPath(path), checkout?.root ?? dirname(path), [{ line: 1, text: line }], () => `${kindOf(path) === "missing" ? "" : readSource(path) ?? ""}\n${line}`);
 			const { verdicts, problems } = judgeRoutes(sources, subject);
 			const explain = (verdict: Verdict): string => {
