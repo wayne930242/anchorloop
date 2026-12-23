@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { accessSync, constants, statSync } from "node:fs";
-import { dirname, isAbsolute, join, parse, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, parse, resolve, sep } from "node:path";
 import { inside, isRecord, physical, readRegular } from "./files.ts";
 import { parseJson } from "./format.ts";
 import type { Match } from "./routes.ts";
@@ -16,11 +16,16 @@ export type Outcome = "clean" | "finding" | { unavailable: string };
 /** `<agent dir>/anchorloop-runners.json`, beside pi-layers' trust file. */
 export const registryFile = (layers: Layers) => join(dirname(layers.defaultTrustFile()), "anchorloop-runners.json");
 
-/** The user's approval of runner `id` for a check of `source` in `checkout`, or why there is none. Linked worktrees share it: both are compared as the folders they stand for. */
-export function approvalOf(layers: Layers, id: string, source: Source, checkout: Checkout): Approval | { unavailable: string } {
-	const file = registryFile(layers), real = physical(file);
+/**
+ * The user's approval of runner `id` for a check of `source` in `checkout`, or why there is none. Linked worktrees share it: both are
+ * compared as the folders they stand for. `sources` are all that apply; none of them may hold the registry or the program.
+ */
+export function approvalOf(layers: Layers, id: string, source: Source, checkout: Checkout, sources: readonly Source[]): Approval | { unavailable: string } {
+	const file = registryFile(layers), real = physical(file), placed = join(physical(dirname(file)), basename(file));
 	const refuse = (why: string) => ({ unavailable: `runner "${id}" ${why}` });
-	if (within(layers, real, [checkout.root, checkout.logicalRoot])) return refuse(`has no approval outside the checkout: ${file} is inside it`);
+	// A source around Pi's settings folder, such as a home folder, is the user's own. A registry merely linked into a source is that source's file.
+	const roots = [checkout.root, checkout.logicalRoot, ...sources.flatMap(({ root, logicalRoot }) => [root, logicalRoot]).filter((root) => inside(placed, root) === undefined)];
+	if ([placed, real].some((path) => within(layers, path, roots))) return refuse(`has no approval outside the project: ${file} is inside its checkout or a layer`);
 	const read = readRegular(real, REGISTRY_BYTES), missing = refuse(`is not approved in ${file} for source ${source.logicalRoot} and checkout ${checkout.logicalRoot}`);
 	if (!read) return missing;
 	let runners: unknown;
@@ -32,8 +37,6 @@ export function approvalOf(layers: Layers, id: string, source: Source, checkout:
 	if (entries.length > 1) return refuse(`is approved more than once for this source in ${file}`);
 	const { program, args = [] } = entries[0] as Record<string, unknown>;
 	if (typeof program !== "string" || !isAbsolute(program) || !Array.isArray(args) || !args.every((arg) => typeof arg === "string")) return refuse("needs an absolute program and a list of text arguments");
-	// A source that holds the registry, such as a home folder, is the user's own; any other could put its own code behind an approved path.
-	const roots = [checkout.root, checkout.logicalRoot, ...[source.root, source.logicalRoot].filter((root) => inside(real, root) === undefined)];
 	const named = (arg: string) => roots.some((root) => arg === root || arg.includes(root + sep)) || [arg, arg.slice(arg.indexOf("=") + 1)].some((path) => isAbsolute(path) && within(layers, path, roots));
 	if (within(layers, program, roots) || args.some(named)) return refuse("names a path the project controls");
 	try { if (!statSync(program).isFile()) throw new Error(); accessSync(program, constants.X_OK); } catch { return refuse("has no executable program"); }

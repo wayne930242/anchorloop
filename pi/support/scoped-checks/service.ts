@@ -33,9 +33,9 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 	});
 
 	/** Whether a check's approved runner decides it, and what it said. */
-	async function decide(layers: Layers, body: Body, verdict: Verdict & { outcome: "selected" }, checkout: Checkout, signal?: AbortSignal) {
+	async function decide(layers: Layers, body: Body, verdict: Verdict & { outcome: "selected" }, checkout: Checkout, sources: readonly Source[], signal?: AbortSignal) {
 		if (body.runner === undefined) return "finding" as const;
-		const approval = approvalOf(layers, body.runner, verdict.source, checkout);
+		const approval = approvalOf(layers, body.runner, verdict.source, checkout, sources);
 		return "unavailable" in approval ? approval : runApproved(approval, verdict.match, signal);
 	}
 
@@ -50,7 +50,7 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 			if (verdict.outcome !== "selected") return [];
 			const body = loadBody(verdict.source, verdict.route.id), head = `scoped check ${verdict.route.id} ${place(shown, verdict.match.additions)}`;
 			if ("message" in body) return `${head} unavailable: ${body.file} ${body.message}`;
-			const outcome = body.runner !== undefined && ++runners > RUNNERS_PER_EDIT ? { unavailable: `an edit runs at most ${RUNNERS_PER_EDIT} runners` } : await decide(layers, body, verdict, checkout, edit.signal);
+			const outcome = body.runner !== undefined && ++runners > RUNNERS_PER_EDIT ? { unavailable: `an edit runs at most ${RUNNERS_PER_EDIT} runners` } : await decide(layers, body, verdict, checkout, sources, edit.signal);
 			return outcome === "clean" ? [] : outcome === "finding" ? `${head}: ${body.fix}` : `${head} unavailable: ${outcome.unavailable}`;
 		}));
 		return [...new Set(lines.flat()), ...once(problems)];
@@ -83,7 +83,7 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 			if (existing) throw new Error(`check "${route.id}" already exists: ${existing}`);
 			writeFileSync(files.body, `${JSON.stringify(body, null, 2)}\n`, { flag: "wx" });
 			try { writeFileSync(files.route, `${JSON.stringify(route, null, 2)}\n`, { flag: "wx" }); } catch (error) { rmSync(files.body); throw error; }
-			const approval = body.runner === undefined ? undefined : approvalOf(layers, body.runner, source, here.checkout);
+			const approval = body.runner === undefined ? undefined : approvalOf(layers, body.runner, source, here.checkout, [...there.sources, ...here.sources]);
 			return [`Created check ${route.id}, which applies from the next edit:`, `- ${files.route}`, `- ${files.body}`, ...(approval && "unavailable" in approval ? [`Unavailable until the user approves it: ${approval.unavailable}`] : [])].join("\n");
 		},
 
@@ -102,7 +102,7 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 				const body = loadBody(verdict.source, verdict.route.id);
 				if ("message" in body) return `matches, but ${body.file} ${body.message}`;
 				if (body.runner === undefined || !checkout) return `matches: ${body.fix}`;
-				const approval = approvalOf(layers, body.runner, verdict.source, checkout);
+				const approval = approvalOf(layers, body.runner, verdict.source, checkout, sources);
 				return "unavailable" in approval ? `matches, but is unavailable: ${approval.unavailable}` : `matches; runner "${body.runner}" is approved and was not run: ${body.fix}`;
 			};
 			const lines = [...verdicts.map((verdict) => `- ${verdict.route.id} (${verdict.source.root}): ${explain(verdict)}`), ...problems.map(({ file, message }) => `- ${file} ${message}`), ...notes.map((note) => `- ${note}`)];
