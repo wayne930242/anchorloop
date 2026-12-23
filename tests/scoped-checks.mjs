@@ -7,7 +7,7 @@ import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 import { test } from "node:test";
-import { agentDir, approve, area, base, check, checkout, layers, opened, patchOf, put, session, trust, worktree } from "./scoped_checks_harness.mjs";
+import { agentDir, approve, area, base, check, checkout, home, layers, opened, patchOf, put, session, trust, worktree } from "./scoped_checks_harness.mjs";
 
 const quiet = (text) => assert.equal(text, "");
 const says = (text, ...parts) => { for (const part of parts) assert.ok(text.includes(part), `expected ${JSON.stringify(part)} in ${JSON.stringify(text)}`); };
@@ -330,6 +330,13 @@ test("a runner needs an approval outside the checkout and receives only the matc
 	process.env.PI_CODING_AGENT_DIR = join(root, "agent");
 	put(join(root, "agent/anchorloop-runners.json"), { runners: [entry] });
 	try { await refused("inside.ts"); } finally { process.env.PI_CODING_AGENT_DIR = agentDir; }
+	// The home folder around Pi's settings is the user's own, though it is a layer too.
+	const tool = put(join(home, "bin/tool.sh"), "#!/bin/sh\nexit 1\n"); fs.chmodSync(tool, 0o755);
+	put(join(home, ".pi/layer.json"), {}); trust(home);
+	check(home, "homely", { path: "**/home.ts" }, { runner: "r" });
+	approve({ id: "r", source: home, checkout: root, program: tool, args: [] });
+	try { says(await s.write("home.ts", "BAD\n"), "fix homely"); }
+	finally { trust(); for (const name of ["layer.json", "checks"]) fs.rmSync(join(home, ".pi", name), { recursive: true }); }
 });
 
 test("runners are bounded in time, output and number", async () => {

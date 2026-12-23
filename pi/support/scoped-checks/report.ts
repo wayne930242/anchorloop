@@ -9,14 +9,13 @@ export function place(shown: string, additions: readonly Addition[]): string {
 	return `${shown}:${additions.slice(0, LINES_SHOWN).map((addition) => addition.line).join(",")}${more > 0 ? ` (+${more} lines)` : ""}`;
 }
 
-/** The diagnostics as one line each, within 4 KiB; undefined when there are none. */
-export function report(diagnostics: readonly string[]): string | undefined {
+/** The first diagnostics that fit in 4 KiB, one line each, and how many those are. */
+export function report(diagnostics: readonly string[]): { text: string; kept: number } {
 	const lines = diagnostics.map(oneLine), kept: string[] = [];
 	const text = () => [...kept, ...(kept.length < lines.length ? [`… ${lines.length - kept.length} more scoped check lines`] : [])].join("\n");
-	if (!lines.length) return undefined;
 	for (const line of lines) {
 		kept.push(line);
 		if (Buffer.byteLength(text()) > REPORT_BYTES) { kept.pop(); break; }
 	}
-	return text();
+	return { text: text(), kept: kept.length };
 }

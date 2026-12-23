@@ -15,6 +15,8 @@ const SOURCE_BYTES = 256 * 1024, RUNNERS_PER_EDIT = 4;
 export interface Edit { path: string; additions: readonly Addition[]; /** The new text when the call holds it. */ text?: string; signal?: AbortSignal }
 export interface Creation { root?: string; id?: string; path?: string; trigger?: string; fix?: string; package?: string; import?: string; runner?: string }
 export interface Preview { target?: string; line?: string }
+/** What an edit's checks found, and the problems of their configuration. */
+interface Diagnosis { lines: string[]; problems: Problem[] }
 
 const readSource = (path: string) => { const file = readRegular(path, SOURCE_BYTES); return file && "text" in file ? file.text : undefined; };
 /** An optional field; models send an empty one for "none". */
@@ -27,10 +29,15 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 
 	/** Configuration problems already reported by this session, each version of a file once: they match no particular edit. */
 	const told = new Set<string>();
-	const once = (problems: readonly Problem[]) => problems.flatMap(({ file, message, stamp }) => {
-		const key = [file, stamp, message].join("\n");
-		return told.has(key) ? [] : (told.add(key), [`scoped checks: ${file} ${message}`]);
-	});
+	const keyOf = ({ file, message, stamp }: Problem) => [file, stamp, message].join("\n");
+	/** The findings, then the configuration problems not reported yet; one that did not fit stays for the next edit. */
+	const tell = ({ lines, problems }: Diagnosis): string | undefined => {
+		const fresh = problems.filter((problem) => !told.has(keyOf(problem)));
+		if (!lines.length && !fresh.length) return undefined;
+		const { text, kept } = report([...lines, ...fresh.map(({ file, message }) => `scoped checks: ${file} ${message}`)]);
+		for (const problem of fresh.slice(0, Math.max(0, kept - lines.length))) told.add(keyOf(problem));
+		return text;
+	};
 
 	/** Whether a check's approved runner decides it, and what it said. */
 	async function decide(layers: Layers, body: Body, verdict: Verdict & { outcome: "selected" }, checkout: Checkout, sources: readonly Source[], signal?: AbortSignal) {
@@ -39,9 +46,9 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 		return "unavailable" in approval ? approval : runApproved(approval, verdict.match, signal);
 	}
 
-	async function diagnose(session: Session, edit: Edit, path: string): Promise<string[]> {
+	async function diagnose(session: Session, edit: Edit, path: string): Promise<Diagnosis> {
 		const layers = await library(), { checkout, sources } = situate(layers, session, path);
-		if (!checkout || !sources.length) return [];
+		if (!checkout || !sources.length) return { lines: [], problems: [] };
 		const subject = subjectOf(path, layers.logicalPath(path), checkout.root, edit.additions, () => edit.text ?? readSource(path));
 		const { verdicts, problems } = judgeRoutes(sources, subject), shown = shownPath(path, session.cwd);
 		let runners = 0;
@@ -53,7 +60,7 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 			const outcome = body.runner !== undefined && ++runners > RUNNERS_PER_EDIT ? { unavailable: `an edit runs at most ${RUNNERS_PER_EDIT} runners` } : await decide(layers, body, verdict, checkout, sources, edit.signal);
 			return outcome === "clean" ? [] : outcome === "finding" ? `${head}: ${body.fix}` : `${head} unavailable: ${outcome.unavailable}`;
 		}));
-		return [...new Set(lines.flat()), ...once(problems)];
+		return { lines: [...new Set(lines.flat())], problems };
 	}
 
 	return {
@@ -61,8 +68,8 @@ export function scopedChecks(loadLayers: () => Promise<Layers>) {
 		async check(session: Session, edit: Edit): Promise<string | undefined> {
 			if (!edit.additions.length) return undefined;
 			const path = physical(edit.path);
-			try { return report(await diagnose(session, edit, path)); } catch (error) {
-				return hasChecks([dirname(path), session.cwd]) ? report(once([{ file: "", message: `did not run: ${messageOf(error)}`, stamp: "" }])) : undefined;
+			try { return tell(await diagnose(session, edit, path)); } catch (error) {
+				return hasChecks([dirname(path), session.cwd]) ? tell({ lines: [], problems: [{ file: "", message: `did not run: ${messageOf(error)}`, stamp: "" }] }) : undefined;
 			}
 		},
 

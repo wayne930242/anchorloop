@@ -49,9 +49,10 @@ export default function (pi: ExtensionAPI, { loadLayers = () => import("pi-layer
 	}
 
 	pi.on("tool_call", (event, ctx) => {
-		if (!mutates(event.toolName) || typeof event.input.path !== "string") return;
+		const { path } = event.input as Record<string, unknown>;
+		if (!mutates(event.toolName) || typeof path !== "string") return;
 		// An error here would block the call; a path that cannot be read as one leaves no preimage.
-		try { writes.begin(event.toolCallId, event.toolName, physical(toolTarget(event.input.path, ctx.cwd))); } catch { /* No scoped checks for this call. */ }
+		try { writes.begin(event.toolCallId, event.toolName, physical(toolTarget(path, ctx.cwd))); } catch { /* No scoped checks for this call. */ }
 	});
 	pi.on("tool_execution_end", (event) => writes.end(event.toolCallId));
 	pi.on("session_shutdown", () => writes.clear());

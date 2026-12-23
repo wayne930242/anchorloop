@@ -8,21 +8,33 @@ export function patchAdditions(patch: unknown): Addition[] | undefined {
 	const lines = patch.split("\n"), added: Addition[] = [];
 	let at = lines.findIndex((line) => line.startsWith("@@"));
 	if (at < 0) return undefined;
+	/** The run of changed lines being read: its removals, and one that ended the old file without a newline. */
+	let removals: string[] = [], openEnd: string | undefined, last = "";
+	/** Reads "\ No newline at end of file", which speaks of the line before it: gaining or losing the newline adds no line. */
+	const unterminated = () => {
+		if (last === "-") openEnd = removals.at(-1);
+		else if (last === "+" && removals.includes(added.at(-1)!.text)) added.pop();
+		last = "";
+	};
 	while (at < lines.length) {
 		const hunk = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(lines[at++]);
 		if (!hunk) return undefined;
 		let removed = Number(hunk[1] ?? 1), kept = Number(hunk[3] ?? 1), line = Number(hunk[2]);
 		while (removed > 0 || kept > 0) {
-			const text = lines[at++];
-			if (text === undefined) return undefined;
-			if (text[0] === "\\") continue;
-			if (text[0] === "+") added.push({ line, text: text.slice(1).replace(/\r$/, "") });
-			else if (text[0] !== "-" && text[0] !== " ") return undefined;
-			if (text[0] !== "+") removed--;
-			if (text[0] !== "-") { kept--; line++; }
+			const sign = lines[at]?.[0], text = lines[at++]?.slice(1).replace(/\r$/, "");
+			if (sign === "\\") { unterminated(); continue; }
+			if (sign === " ") { removals = []; openEnd = undefined; }
+			else if (sign === "-") removals.push(text);
+			else if (sign !== "+") return undefined;
+			else if (text === openEnd) openEnd = undefined;
+			else added.push({ line, text });
+			last = sign === "+" && added.at(-1)?.line !== line ? "" : sign;
+			if (sign !== "+") removed--;
+			if (sign !== "-") { kept--; line++; }
 			if (removed < 0 || kept < 0) return undefined;
 		}
-		while (at < lines.length && (lines[at] === "" || lines[at][0] === "\\")) at++;
+		for (; at < lines.length && (lines[at] === "" || lines[at][0] === "\\"); at++) if (lines[at]) unterminated();
+		removals = []; openEnd = undefined;
 	}
 	return added;
 }

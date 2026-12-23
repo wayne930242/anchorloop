@@ -21,7 +21,9 @@ export function loadRoutes(source: Source): { routes: RouteFile[]; problems: Pro
 	const dir = checksDir(source), kinds = [kindOf(dirname(dir)), kindOf(dir)];
 	if (kinds.includes("missing")) return { routes: [], problems: [] };
 	if (kinds.includes("other")) return { routes: [], problems: [{ file: dir, message: "is reached through a link or is no folder", stamp: "" }] };
-	const names = readdirSync(dir).filter((name) => name.endsWith(ROUTE_SUFFIX)).sort(), routes: RouteFile[] = [], problems: Problem[] = [];
+	let names: string[];
+	try { names = readdirSync(dir).filter((name) => name.endsWith(ROUTE_SUFFIX)).sort(); } catch (error) { return { routes: [], problems: [{ file: dir, message: messageOf(error), stamp: "" }] }; }
+	const routes: RouteFile[] = [], problems: Problem[] = [];
 	if (names.length > ROUTES_PER_SOURCE) problems.push({ file: dir, message: `holds ${names.length} routes; only the first ${ROUTES_PER_SOURCE} count`, stamp: "" });
 	for (const name of names.slice(0, ROUTES_PER_SOURCE)) {
 		const file = join(dir, name), read = readRegular(file, ROUTE_BYTES);
@@ -75,7 +77,7 @@ export function matchRoute({ route }: RouteFile, source: Source, subject: Subjec
 	return { path, additions };
 }
 
-/** Every route of every source with its outcome. For an ID, the innermost source with a matching route decides; two such routes there void it. */
+/** Every route of every source with its outcome. For an ID, the innermost source with a matching route decides; a second route of that ID there, matching or not, voids it, since both name one body. */
 export type Verdict = RouteFile & { source: Source } & ({ outcome: "selected"; match: Match } | { outcome: "duplicate"; files: string[] } | { outcome: "shadowed"; by: string } | { outcome: "rejected"; reason: string });
 
 export function judgeRoutes(sources: readonly Source[], subject: Subject): { verdicts: Verdict[]; problems: Problem[] } {

@@ -54,7 +54,7 @@ export function registerSurfaces(pi: ExtensionAPI, checks: ScopedChecks): void {
 		label: "Scoped check",
 		description: "Create a check that comments on later edits adding a given text in given files, or preview which checks one added line would match.",
 		parameters,
-		async execute(_id, params, _signal, _onUpdate, ctx) {
+		async execute(_id, params: unknown, _signal, _onUpdate, ctx) {
 			const { action, ...fields } = params as { action: string } & Creation & Preview;
 			return { content: [{ type: "text", text: await run(checks, action, fields, ctx) }], details: undefined };
 		},
