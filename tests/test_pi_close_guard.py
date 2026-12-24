@@ -519,6 +519,17 @@ class TestCloseGuard(unittest.TestCase):
         aside = [*loop(), *edit("e0"), todos(task, waiting)]
         self.assertIsNone(self.notice([*aside, todos(over, waiting)]), "a hand-over is no completion that ends the session's wait")
 
+    def test_a_handed_over_todo_leaves_the_list_without_a_notice(self) -> None:
+        task = {"id": 1, "uid": "t_abcdefghij", "subject": "fix", "status": "in_progress", "anchor": "make check"}
+        over = {**task, "status": "completed", "handedOver": {"to": "car:817d7ebf1", "receipt": "received", "line": "train 1224ha", "at": "2026-12-24T00:14:00.000Z"}}
+        work = [todos(task), *edit("e1"), todos(over)]
+        other = {**task, "uid": "t_klmnopqrst", "status": "pending"}
+        for name, after in {"cleared": todos(), "deleted": todos({**over, "status": "deleted"}), "id reused": todos(other)}.items():
+            with self.subTest(name):
+                self.assertIsNone(self.notice([*work, after]))
+        self.assertIsNotNone(self.notice([*work, todos(task), todos()]), "a returned car's changes become the session's")
+        self.assertIsNotNone(self.notice([*work, todos(), *edit("e2")]), "a later change is the session's")
+
     def test_an_imported_hand_over_is_no_receipt(self) -> None:
         task = {"id": 1, "uid": "t_abcdefghij", "subject": "fix", "status": "in_progress", "anchor": "make check"}
         over = {**task, "status": "completed", "handedOver": {"to": "car:817d7ebf1", "receipt": "received", "line": "train 1224ha", "at": "2026-12-24T00:14:00.000Z"}}

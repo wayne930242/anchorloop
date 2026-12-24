@@ -31,10 +31,11 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 	let tasks: LedgerTask[] = [], anchor: string[] | undefined, briefed = false, lastClose = -1, started = false, importing = false;
 	const taskOf = (s: Scope) => s.task === undefined ? undefined : tasks.find(t => t?.id === s.task);
 	const cover = (s: Scope, covered: boolean) => { for (const c of s.changes) c.named = covered; s.covered = covered; };
-	/** A deleted or cleared todo is no longer named; its changes, each with its own named state, become the session's. */
+	/** A deleted or cleared todo is no longer named; its changes, each with its own named state, become the session's, unless a train holds them. */
 	const fold = (key: string) => {
 		const s = scopes.get(key)!, session = scopes.get("session") ?? { changes: [], covered: false };
 		scopes.delete(key);
+		if (s.handed) return;
 		session.changes = [...session.changes, ...s.changes].sort((a, b) => a.seq - b.seq);
 		scopes.set("session", session);
 	};
@@ -67,10 +68,10 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 				const p = before.get(t?.id), s = scopes.get(`#${t?.id}`), handed = handedOver(t, p, s?.handed ?? false, importing);
 				if (t?.status === "completed" && p && p.status !== "completed" && !handed) lastClose = seq;
 				if (!t || !s || JSON.stringify(p) === JSON.stringify(t)) continue; // only todos holding a change are followed
-				s.handed = handed;
 				if (p?.uid !== t.uid) fold(`#${t.id}`); // an id reused after a clear is another todo
+				if (t.status !== "deleted") s.handed = handed;
 				// A change to the todo's entry, its closing included, names its changes again; a prose anchor, verdicts, or a closed todo keep quiet.
-				else if (t.status !== "deleted" && !(t.status === "completed" && p?.status === "completed") && !ownOf(t)?.prose && ownOf(t)?.verdicts === undefined) cover(s, false);
+				if (p?.uid === t.uid && t.status !== "deleted" && !(t.status === "completed" && p?.status === "completed") && !ownOf(t)?.prose && ownOf(t)?.verdicts === undefined) cover(s, false);
 			}
 			for (const [key, s] of scopes) if (s.task !== undefined && !tasks.some(t => t?.id === s.task && t.status !== "deleted")) fold(key);
 		}
