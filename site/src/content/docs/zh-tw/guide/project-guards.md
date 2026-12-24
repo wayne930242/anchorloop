@@ -56,12 +56,15 @@ if (earlier?.result === "green") refuse("already green on this commit. Use that 
 if (earlier && !reason) refuse('already red on this commit. Fix the cause, or set RETRY="<why a rerun can differ>".');
 
 const { status } = spawnSync("npx", ["vitest", "run"], { stdio: "inherit" });
+if (![0, 1].includes(status) || git("status", "--porcelain") || git("rev-parse", "HEAD") !== sha)
+  refuse("the run was stopped or the files changed meanwhile; nothing is recorded.");
 writeFileSync(file, JSON.stringify({ ...read(), [sha]: { result: status === 0 ? "green" : "red", reason } }));
-process.exit(status ?? 1);
+process.exit(status);
 ```
 
 - 結果放在共用的 Git 資料夾，所以同一個 clone 的 linked worktree 看得到彼此的結果。多台機器則需要共用的存放位置。
 - 結果檔讀不了時，腳本在測試開始前就停下。
+- 只有自己跑完、期間檔案沒有變動的執行才會記錄。中途停掉不算失敗，執行期間新增的 commit 也不算測過。
 - 被拒絕後要放行，得填寫理由，理由會和結果存在一起。
 - 兩次執行同時啟動時，都會通過這道檢查。遇到這種情況，再加上 `running` 紀錄或鎖。
 

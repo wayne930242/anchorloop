@@ -56,12 +56,15 @@ if (earlier?.result === "green") refuse("already green on this commit. Use that 
 if (earlier && !reason) refuse('already red on this commit. Fix the cause, or set RETRY="<why a rerun can differ>".');
 
 const { status } = spawnSync("npx", ["vitest", "run"], { stdio: "inherit" });
+if (![0, 1].includes(status) || git("status", "--porcelain") || git("rev-parse", "HEAD") !== sha)
+  refuse("the run was stopped or the files changed meanwhile; nothing is recorded.");
 writeFileSync(file, JSON.stringify({ ...read(), [sha]: { result: status === 0 ? "green" : "red", reason } }));
-process.exit(status ?? 1);
+process.exit(status);
 ```
 
 - The results sit in the shared Git folder, so linked worktrees of one clone see each other's. Several machines need a shared place.
 - An unreadable result file stops the script before the tests start.
+- Only a run that ended by itself on unchanged files is recorded. A stopped run is no failure, and a commit made during the run was not tested.
 - The way past a refusal is a stated reason, stored beside the result.
 - Two runs started at the same moment both pass this gate. Record a `running` row, or take a lock, when that happens to you.
 
