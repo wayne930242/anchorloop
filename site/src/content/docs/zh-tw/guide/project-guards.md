@@ -46,16 +46,18 @@ import { join, resolve } from "node:path";
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const refuse = (why) => { console.error(`full-tests: ${why}`); process.exit(3); };
 
+const root = git("rev-parse", "--show-toplevel"), vitest = join(root, "node_modules/.bin/vitest");
+if (!existsSync(vitest)) refuse("Vitest is not installed here. Run npm install first.");
 if (git("status", "--porcelain")) refuse("commit first; a result belongs to a commit.");
 const sha = git("rev-parse", "HEAD"), reason = process.env.RETRY ?? "";
 const file = join(resolve(git("rev-parse", "--git-common-dir")), "full-tests.json");
 const read = () => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {});
 
-const earlier = read()[sha];
-if (earlier?.result === "green") refuse("already green on this commit. Use that result.");
-if (earlier && !reason) refuse('already red on this commit. Fix the cause, or set RETRY="<why a rerun can differ>".');
+const earlier = read()[sha]?.result;
+if (earlier && !reason)
+  refuse(`already ${earlier} on this commit. Use that result or fix the cause; to run again, set RETRY="<why a rerun can differ>".`);
 
-const { status } = spawnSync("npx", ["vitest", "run"], { stdio: "inherit" });
+const { status } = spawnSync(vitest, ["run"], { cwd: root, stdio: "inherit" });
 if (![0, 1].includes(status) || git("status", "--porcelain") || git("rev-parse", "HEAD") !== sha)
   refuse("the run was stopped or the files changed meanwhile; nothing is recorded.");
 writeFileSync(file, JSON.stringify({ ...read(), [sha]: { result: status === 0 ? "green" : "red", reason } }));
@@ -65,35 +67,46 @@ process.exit(status);
 - 結果放在共用的 Git 資料夾，所以同一個 clone 的 linked worktree 看得到彼此的結果。多台機器則需要共用的存放位置。
 - 結果檔讀不了時，腳本在測試開始前就停下。
 - 只有自己跑完、期間檔案沒有變動的執行才會記錄。中途停掉不算失敗，執行期間新增的 commit 也不算測過。
-- 被拒絕後要放行，得填寫理由，理由會和結果存在一起。
+- 已有結果時要再跑一次，得填寫理由，理由會和新結果存在一起。
+- 不論從哪裡啟動腳本，測試都從 repository 根目錄執行。Vitest 裝在子資料夾時，把 `root` 改成那個資料夾。
 - 兩次執行同時啟動時，都會通過這道檢查。遇到這種情況，再加上 `running` 紀錄或鎖。
 
 ## 寫門口的檢查
 
-規則是 `scripts/guard/rules.mjs` 裡的一個普通函式，測試不必啟動 pi 就能呼叫：
+規則是 `scripts/guard/rules.ts` 裡的一個普通函式，測試不必啟動 pi 就能呼叫。
+請存成 `.ts` 或 `.js`：pi 匯入 `.mjs` 之後會沿用到重新啟動為止，`/reload` 讀不到你之後的修改。
 
-```js
-const HEREDOC = /<<-?\s*(["']?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g;
+```ts
+const HEREDOC = /<<-?\s*\\?(["']?)([\w-]+)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g;
+const WRAPPER = /^(\w+=.*|npx|bunx|pnpm|yarn|exec|nohup|time|g?timeout|-.*|\d+[smh]?)$/;
+const SELECTS = /^(-t|--(changed|dir|project|shard|testNamePattern))(=|$)/;
+const TAKES_VALUE = /^(-c|-r|--(bail|config|environment|maxWorkers|outputFile|pool|reporter|retry|root|testTimeout))$/;
 
 /** Why pi must not run `text`, or undefined. */
-export function door(text) {
-  const shell = text.replace(HEREDOC, "$3").replace(/"[^"]*"|'[^']*'/g, "quoted").replace(/\d*>+&?\s*\S+/g, " ");
-  for (const command of shell.split(/\n|&&|\|\|?|;|&/)) {
+export function door(text: string): string | undefined {
+  const shell = text
+    .replace(HEREDOC, "$3")
+    .replace(/"[^"]*"|'[^']*'/g, "quoted")
+    .replace(/(^|\s)#.*$/gm, "")
+    .replace(/\d*[<>]+&?\s*[^\s;&|()]+/g, " ");
+  for (const command of shell.split(/[\n;&|()]+/)) {
     const words = command.trim().split(/\s+/);
-    while (/^(\w+=.*|npx|bunx|nohup|time)$/.test(words[0] ?? "")) words.shift();
-    if (!/(^|\/)vitest$/.test(words[0] ?? "") || words[1] !== "run") continue;
-    if (!words.slice(2).some((word) => !/^(-|\d+$)/.test(word)))
-      return "this runs every test. Name the test files, or use `node scripts/full-tests.mjs`.";
+    while (words.length && WRAPPER.test(words[0])) words.shift();
+    if (!/(^|\/)vitest$/.test(words.shift() ?? "")) continue;
+    if (words[0] === "run") words.shift();
+    else if (words.some((word) => /^(-h|-v|--help|--version)$/.test(word))) continue;
+    const selected = words.some((word, i) => SELECTS.test(word) || (!word.startsWith("-") && !TAKES_VALUE.test(words[i - 1] ?? "")));
+    if (!selected) return "this runs every test. Name the test files, or use `node scripts/full-tests.mjs` from the repository root.";
   }
 }
 ```
 
-它會先去掉 heredoc 內文、引號內的文字和重新導向，所以筆記裡提到這個指令也能通過。
+它會先去掉 heredoc 內文、引號內的文字、註解和重新導向，所以筆記裡提到這個指令也能通過。
 `.pi/extensions/app-guard.ts` 這個 extension 把每個指令交給它：
 
 ```ts
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { door } from "../../scripts/guard/rules.mjs";
+import { door } from "../../scripts/guard/rules.ts";
 
 export default function (pi: ExtensionAPI) {
 	pi.on("tool_call", (event) => {
@@ -115,12 +128,20 @@ export default function (pi: ExtensionAPI) {
 
 ```json
 {
-  "blocks": ["npx vitest run", "cd app && CI=1 npx vitest run --maxWorkers 4 > /tmp/all.log 2>&1"],
+  "blocks": [
+    "npx vitest run",
+    "npx vitest",
+    "cd app && CI=1 npx vitest run --maxWorkers 4 > /tmp/all.log 2>&1",
+    "npx vitest run > /tmp/all.log 2>&1; echo $?",
+    "(cd app && timeout -k 10s 600 pnpm vitest run --reporter verbose) # all tests"
+  ],
   "allows": [
-    "npx vitest run src/date.test.ts",
+    "npx vitest run src/date.test.ts > /tmp/one.log 2>&1; echo $?",
+    "npx vitest run --changed",
+    "npx vitest --version",
     "node scripts/full-tests.mjs",
     "git commit -m \"Explain why npx vitest run is slow\"",
-    "cat > notes.md <<'EOF'\nnpx vitest run\nEOF"
+    "cat > notes.md <<'END-MD'\nnpx vitest run\nEND-MD"
   ]
 }
 ```
@@ -131,25 +152,26 @@ export default function (pi: ExtensionAPI) {
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { door } from "./rules.mjs";
+import { door } from "./rules.ts";
 
 const { blocks, allows } = JSON.parse(readFileSync(new URL("cases.json", import.meta.url), "utf8"));
 for (const command of blocks) test(`blocks ${command}`, () => assert.ok(door(command)));
 for (const command of allows) test(`allows ${command}`, () => assert.equal(door(command), undefined));
 ```
 
-把 `node --test scripts/guard/rules.test.mjs` 和你的快速測試一起跑，CI 也要跑。拿掉規則試一次，確認 `blocks` 的案例會失敗。
+把 `node --test scripts/guard/rules.test.mjs`（Node 22.18 以上）和你的快速測試一起跑，CI 也要跑。拿掉規則試一次，確認 `blocks` 的案例會失敗。
 
 ## 在 pi 裡驗證
 
-1. pi 詢問時信任這個專案，然後輸入 `/reload`。
+1. 在專案裡啟動 pi，詢問時選擇信任。session 已經開著而且專案受信任時，輸入 `/reload`。
 2. 請 agent 執行 `npx vitest run --help`。結果會是 `app-guard` 的訊息。防呆沒生效時，這個指令也只會印出說明。
 3. 請它執行一個測試檔。指令照常執行。
 
-第 2 步沒有擋下，代表 extension 沒有載入：確認 session 是從放 `.pi/extensions/` 的資料夾啟動，而且專案已受信任。
+第 2 步沒有擋下，代表 extension 沒有載入：確認 session 是從放 `.pi/extensions/` 的資料夾啟動，而且專案已受信任。先前選了不信任的話，用 `/trust` 改成信任，再重新啟動 pi。
 
 ## 擋不到的情況
 
+- 門口的檢查只認得規則裡的寫法。`npm test` 會通過，所以讓那個 script 呼叫 `node scripts/full-tests.mjs`。
 - 從其他專案或子資料夾啟動的 session 不會載入門口的檢查。腳本裡的檢查仍然有效。
 - 沒有這些檔案的分支或 worktree，兩部分都沒有。
 - 你自己用 `!` 輸入的指令屬於另一種事件，門口的檢查不會管。
@@ -158,5 +180,5 @@ for (const command of allows) test(`allows ${command}`, () => assert.equal(door(
 
 ## 修正誤擋
 
-把被擋的指令加進 `allows`，看到測試失敗，再縮小規則。
+把被擋的指令加進 `allows`，看到測試失敗，再縮小規則並輸入 `/reload`。
 同一條規則兩次擋到正當工作，或腳本裡的檢查已讓那種錯誤不可能發生，就移除它。

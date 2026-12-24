@@ -46,16 +46,18 @@ import { join, resolve } from "node:path";
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const refuse = (why) => { console.error(`full-tests: ${why}`); process.exit(3); };
 
+const root = git("rev-parse", "--show-toplevel"), vitest = join(root, "node_modules/.bin/vitest");
+if (!existsSync(vitest)) refuse("Vitest is not installed here. Run npm install first.");
 if (git("status", "--porcelain")) refuse("commit first; a result belongs to a commit.");
 const sha = git("rev-parse", "HEAD"), reason = process.env.RETRY ?? "";
 const file = join(resolve(git("rev-parse", "--git-common-dir")), "full-tests.json");
 const read = () => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {});
 
-const earlier = read()[sha];
-if (earlier?.result === "green") refuse("already green on this commit. Use that result.");
-if (earlier && !reason) refuse('already red on this commit. Fix the cause, or set RETRY="<why a rerun can differ>".');
+const earlier = read()[sha]?.result;
+if (earlier && !reason)
+  refuse(`already ${earlier} on this commit. Use that result or fix the cause; to run again, set RETRY="<why a rerun can differ>".`);
 
-const { status } = spawnSync("npx", ["vitest", "run"], { stdio: "inherit" });
+const { status } = spawnSync(vitest, ["run"], { cwd: root, stdio: "inherit" });
 if (![0, 1].includes(status) || git("status", "--porcelain") || git("rev-parse", "HEAD") !== sha)
   refuse("the run was stopped or the files changed meanwhile; nothing is recorded.");
 writeFileSync(file, JSON.stringify({ ...read(), [sha]: { result: status === 0 ? "green" : "red", reason } }));
@@ -65,35 +67,46 @@ process.exit(status);
 - The results sit in the shared Git folder, so linked worktrees of one clone see each other's. Several machines need a shared place.
 - An unreadable result file stops the script before the tests start.
 - Only a run that ended by itself on unchanged files is recorded. A stopped run is no failure, and a commit made during the run was not tested.
-- The way past a refusal is a stated reason, stored beside the result.
+- The way past an earlier result is a stated reason, stored beside the new one.
+- The suite runs from the repository root wherever the script is started. If Vitest lives in a subfolder, set `root` to that folder.
 - Two runs started at the same moment both pass this gate. Record a `running` row, or take a lock, when that happens to you.
 
 ## Write the door
 
-The rule is a plain function in `scripts/guard/rules.mjs`, so tests can call it without pi:
+The rule is a plain function in `scripts/guard/rules.ts`, so tests can call it without pi.
+Keep it in a `.ts` or `.js` file: pi keeps an imported `.mjs` file until it restarts, so `/reload` would miss your next change.
 
-```js
-const HEREDOC = /<<-?\s*(["']?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g;
+```ts
+const HEREDOC = /<<-?\s*\\?(["']?)([\w-]+)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g;
+const WRAPPER = /^(\w+=.*|npx|bunx|pnpm|yarn|exec|nohup|time|g?timeout|-.*|\d+[smh]?)$/;
+const SELECTS = /^(-t|--(changed|dir|project|shard|testNamePattern))(=|$)/;
+const TAKES_VALUE = /^(-c|-r|--(bail|config|environment|maxWorkers|outputFile|pool|reporter|retry|root|testTimeout))$/;
 
 /** Why pi must not run `text`, or undefined. */
-export function door(text) {
-  const shell = text.replace(HEREDOC, "$3").replace(/"[^"]*"|'[^']*'/g, "quoted").replace(/\d*>+&?\s*\S+/g, " ");
-  for (const command of shell.split(/\n|&&|\|\|?|;|&/)) {
+export function door(text: string): string | undefined {
+  const shell = text
+    .replace(HEREDOC, "$3")
+    .replace(/"[^"]*"|'[^']*'/g, "quoted")
+    .replace(/(^|\s)#.*$/gm, "")
+    .replace(/\d*[<>]+&?\s*[^\s;&|()]+/g, " ");
+  for (const command of shell.split(/[\n;&|()]+/)) {
     const words = command.trim().split(/\s+/);
-    while (/^(\w+=.*|npx|bunx|nohup|time)$/.test(words[0] ?? "")) words.shift();
-    if (!/(^|\/)vitest$/.test(words[0] ?? "") || words[1] !== "run") continue;
-    if (!words.slice(2).some((word) => !/^(-|\d+$)/.test(word)))
-      return "this runs every test. Name the test files, or use `node scripts/full-tests.mjs`.";
+    while (words.length && WRAPPER.test(words[0])) words.shift();
+    if (!/(^|\/)vitest$/.test(words.shift() ?? "")) continue;
+    if (words[0] === "run") words.shift();
+    else if (words.some((word) => /^(-h|-v|--help|--version)$/.test(word))) continue;
+    const selected = words.some((word, i) => SELECTS.test(word) || (!word.startsWith("-") && !TAKES_VALUE.test(words[i - 1] ?? "")));
+    if (!selected) return "this runs every test. Name the test files, or use `node scripts/full-tests.mjs` from the repository root.";
   }
 }
 ```
 
-It drops heredoc bodies, quoted text, and redirections first, so a note that mentions the command passes.
+It drops heredoc bodies, quoted text, comments, and redirections first, so a note that mentions the command passes.
 The extension in `.pi/extensions/app-guard.ts` hands it each command:
 
 ```ts
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { door } from "../../scripts/guard/rules.mjs";
+import { door } from "../../scripts/guard/rules.ts";
 
 export default function (pi: ExtensionAPI) {
 	pi.on("tool_call", (event) => {
@@ -115,12 +128,20 @@ Block only what has a ready alternative, and name that alternative in the messag
 
 ```json
 {
-  "blocks": ["npx vitest run", "cd app && CI=1 npx vitest run --maxWorkers 4 > /tmp/all.log 2>&1"],
+  "blocks": [
+    "npx vitest run",
+    "npx vitest",
+    "cd app && CI=1 npx vitest run --maxWorkers 4 > /tmp/all.log 2>&1",
+    "npx vitest run > /tmp/all.log 2>&1; echo $?",
+    "(cd app && timeout -k 10s 600 pnpm vitest run --reporter verbose) # all tests"
+  ],
   "allows": [
-    "npx vitest run src/date.test.ts",
+    "npx vitest run src/date.test.ts > /tmp/one.log 2>&1; echo $?",
+    "npx vitest run --changed",
+    "npx vitest --version",
     "node scripts/full-tests.mjs",
     "git commit -m \"Explain why npx vitest run is slow\"",
-    "cat > notes.md <<'EOF'\nnpx vitest run\nEOF"
+    "cat > notes.md <<'END-MD'\nnpx vitest run\nEND-MD"
   ]
 }
 ```
@@ -131,25 +152,26 @@ Block only what has a ready alternative, and name that alternative in the messag
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { door } from "./rules.mjs";
+import { door } from "./rules.ts";
 
 const { blocks, allows } = JSON.parse(readFileSync(new URL("cases.json", import.meta.url), "utf8"));
 for (const command of blocks) test(`blocks ${command}`, () => assert.ok(door(command)));
 for (const command of allows) test(`allows ${command}`, () => assert.equal(door(command), undefined));
 ```
 
-Run `node --test scripts/guard/rules.test.mjs` with your fast tests and in CI. Take the rule out once and see the `blocks` cases fail.
+Run `node --test scripts/guard/rules.test.mjs` (Node 22.18 or later) with your fast tests and in CI. Take the rule out once and see the `blocks` cases fail.
 
 ## Prove it in pi
 
-1. Trust the project when pi asks, then type `/reload`.
+1. Start pi in the project and trust it when pi asks. In a session that is already open and trusted, type `/reload`.
 2. Have the agent run `npx vitest run --help`. The result is the `app-guard` message. Without the guard, the command only prints help.
 3. Have it run one test file. The command runs as usual.
 
-A quiet step 2 means the extension did not load: check that the session started in the folder that holds `.pi/extensions/`, and that the project is trusted.
+A quiet step 2 means the extension did not load: check that the session started in the folder that holds `.pi/extensions/`, and that the project is trusted. After a declined question, trust it with `/trust` and restart pi.
 
 ## What it leaves open
 
+- The door knows only the spellings in its rule. `npm test` passes, so let that script call `node scripts/full-tests.mjs`.
 - A session started in another project or in a subfolder does not load the door. The gate still applies.
 - A branch or worktree without the files has neither part.
 - Commands you type yourself with `!` are a different event, so the door leaves them alone.
@@ -158,5 +180,5 @@ A quiet step 2 means the extension did not load: check that the session started 
 
 ## Repair a false block
 
-Add the blocked command to `allows`, see the test fail, then narrow the rule.
+Add the blocked command to `allows`, see the test fail, then narrow the rule and type `/reload`.
 Remove a rule that blocks legitimate work twice, or whose mistake the gate now makes impossible.

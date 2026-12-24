@@ -1,6 +1,6 @@
 ---
 name: solid-loop
-description: Use when creating, editing or auditing agent skills and instructions, applying friction notes, repairing checks or scripts after friction, or bootstrapping or overhauling an agent system.
+description: Use when creating, editing or auditing agent skills and instructions, applying friction notes, repairing checks or scripts after friction, stopping agents from running a costly or repeated command, or bootstrapping or overhauling an agent system.
 ---
 
 # Solid Loop
@@ -15,7 +15,7 @@ Put each fact where it stays true: every task type, the `anchorloop` core; one t
 
 ## Mechanism
 
-Prefer architecture that removes the wrong path, scripts for repeated deterministic work, then types, lint or tests. Enforce skipped checks with a validator or a [guard](playbooks/write-guard.md). For advice on added literals, use `scoped_check` if available: `preview`, then verify on an edit. Advice never replaces a failing class check. Every check's error names the fix. Run red on recorded mistakes; use the same command locally and in CI. Where violations predate the check, make it report their count and fail only on additions; track cleanup separately. Reserve prose for judgment; say why no check works. A missed written rule is a repeat: escalate enforcement in the same change per `anchorloop` Findings.
+Prefer architecture that removes the wrong path, scripts for repeated deterministic work, then types, lint or tests. Enforce skipped checks with a hook, validator or [guard](playbooks/write-guard.md). For advice on added literals, use `scoped_check` if available: `preview`, then verify on an edit. Advice never replaces a failing class check. Every check's error names the fix. Run red on recorded mistakes; use the same command locally and in CI. Where violations predate the check, make it report their count and fail only on additions; track cleanup separately. Reserve prose for judgment; say why no check works. A missed written rule is a repeat: escalate enforcement in the same change per `anchorloop` Findings.
 
 ## Hold the Size
 
