@@ -15,11 +15,11 @@ Put each fact where it stays true: every task type, the `anchorloop` core; one t
 
 ## Mechanism
 
-Prefer architecture that removes the wrong path, scripts for repeated deterministic work, then types, lint or tests. Enforce skipped checks with a hook or validator. For advice on added literals, use `scoped_check` if available: `preview`, then verify on an edit. Advice never replaces a failing class check. Hook, validator, lint and test errors name the fix. Run red on recorded mistakes; use the same command locally and in CI. Where violations predate the check, make it report their count and fail only on additions; track cleanup as a follow-up. Reserve prose for judgment; say why no check works. A missed written rule is a repeat: escalate enforcement in the same change per `anchorloop` Findings.
+Prefer architecture that removes the wrong path, scripts for repeated deterministic work, then types, lint or tests. Enforce skipped checks with a validator or a [guard](playbooks/write-guard.md). For advice on added literals, use `scoped_check` if available: `preview`, then verify on an edit. Advice never replaces a failing class check. Every check's error names the fix. Run red on recorded mistakes; use the same command locally and in CI. Where violations predate the check, make it report their count and fail only on additions; track cleanup separately. Reserve prose for judgment; say why no check works. A missed written rule is a repeat: escalate enforcement in the same change per `anchorloop` Findings.
 
 ## Hold the Size
 
-Pair each added sentence with a merge or deletion in the same file, so the file ends no longer than it began. One fact stated in several places keeps one authoritative statement; the rest become pointers or go. Keep each `SKILL.md` under 300 lines by moving reference into `references/` or a playbook.
+Pair each added sentence with a merge or deletion in the same file, so it ends no longer than it began. A repeated fact keeps one authoritative statement; the rest become pointers or go. Keep each `SKILL.md` under 300 lines by moving reference into `references/` or a playbook.
 
 ## Craft Levers
 
@@ -36,6 +36,7 @@ Pair each added sentence with a merge or deletion in the same file, so the file 
 - [apply-friction](playbooks/apply-friction.md): instruction, check, script or manual-work friction.
 - [author-skill](playbooks/author-skill.md): creating or editing a skill, playbook, or instruction file directly.
 - [bootstrap](playbooks/bootstrap.md): building or overhauling a project's agent system from investigation runs.
+- [write-guard](playbooks/write-guard.md): refusing a costly, repeated or bypassing command in one project.
 
 ---
 

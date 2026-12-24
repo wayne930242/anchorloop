@@ -1,0 +1,159 @@
+---
+title: Project guards
+description: Stop a costly or repeated command in your own project, with a check in its launcher and a small pi extension.
+---
+
+A project guard refuses a command that already cost you once, such as running every test again on the same commit.
+It has two parts:
+
+- **The gate** sits in the script that starts the job. Every session, machine, and nested script passes through it, so this is where the decision is made.
+- **The door** is a pi extension in the project. It stops only commands that go around the script.
+
+Ask for one in your own words, such as "stop agents from running the full suite twice on one commit". The agent follows the `write-guard` playbook of `solid-loop`.
+
+## Choose where to check
+
+| The mistake | Use |
+| --- | --- |
+| Wrong code or text in a file | A type, a linter, or a test; a [scoped check](/anchorloop/guide/scoped-checks/) for advice |
+| A job started too early, twice, or too large | The gate |
+| A command that skips the script | The door |
+| Damage that must never happen, such as leaking a key | Permissions, a server-side rule, or a sandbox |
+
+Start from the recorded commands that made the mistake. A pi hook sees only the text of a tool call, and that text often hides the cause.
+In one project, 75 commands went through a script that pushed to CI. "Run everything" was written in a file the script read, so a hook on the command text would have stopped none of them. A check inside the script would have refused all 31 full runs.
+
+```mermaid
+flowchart TD
+  A[Agent runs a command] --> B{Door: does it skip the script?}
+  B -->|yes| C[Blocked, with the command to use]
+  C --> A
+  B -->|no| D[The project's script]
+  D --> E{Gate: should it run?}
+  E -->|no| F[Refused, with the reason]
+  E -->|yes| G[Runs and records the result]
+```
+
+## Write the gate
+
+This script runs a whole Vitest suite at most once for each commit. Save it as `scripts/full-tests.mjs` and commit it.
+
+```js
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+const refuse = (why) => { console.error(`full-tests: ${why}`); process.exit(3); };
+
+if (git("status", "--porcelain")) refuse("commit first; a result belongs to a commit.");
+const sha = git("rev-parse", "HEAD"), reason = process.env.RETRY ?? "";
+const file = join(resolve(git("rev-parse", "--git-common-dir")), "full-tests.json");
+const read = () => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {});
+
+const earlier = read()[sha];
+if (earlier?.result === "green") refuse("already green on this commit. Use that result.");
+if (earlier && !reason) refuse('already red on this commit. Fix the cause, or set RETRY="<why a rerun can differ>".');
+
+const { status } = spawnSync("npx", ["vitest", "run"], { stdio: "inherit" });
+writeFileSync(file, JSON.stringify({ ...read(), [sha]: { result: status === 0 ? "green" : "red", reason } }));
+process.exit(status ?? 1);
+```
+
+- The results sit in the shared Git folder, so linked worktrees of one clone see each other's. Several machines need a shared place.
+- An unreadable result file stops the script before the tests start.
+- The way past a refusal is a stated reason, stored beside the result.
+- Two runs started at the same moment both pass this gate. Record a `running` row, or take a lock, when that happens to you.
+
+## Write the door
+
+The rule is a plain function in `scripts/guard/rules.mjs`, so tests can call it without pi:
+
+```js
+const HEREDOC = /<<-?\s*(["']?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g;
+
+/** Why pi must not run `text`, or undefined. */
+export function door(text) {
+  const shell = text.replace(HEREDOC, "$3").replace(/"[^"]*"|'[^']*'/g, "quoted").replace(/\d*>+&?\s*\S+/g, " ");
+  for (const command of shell.split(/\n|&&|\|\|?|;|&/)) {
+    const words = command.trim().split(/\s+/);
+    while (/^(\w+=.*|npx|bunx|nohup|time)$/.test(words[0] ?? "")) words.shift();
+    if (!/(^|\/)vitest$/.test(words[0] ?? "") || words[1] !== "run") continue;
+    if (!words.slice(2).some((word) => !/^(-|\d+$)/.test(word)))
+      return "this runs every test. Name the test files, or use `node scripts/full-tests.mjs`.";
+  }
+}
+```
+
+It drops heredoc bodies, quoted text, and redirections first, so a note that mentions the command passes.
+The extension in `.pi/extensions/app-guard.ts` hands it each command:
+
+```ts
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { door } from "../../scripts/guard/rules.mjs";
+
+export default function (pi: ExtensionAPI) {
+	pi.on("tool_call", (event) => {
+		const { command } = event.input as { command?: unknown };
+		if (!["bash", "MonitorCreate"].includes(event.toolName) || typeof command !== "string") return;
+		const why = door(command);
+		if (why) return { block: true, reason: `app-guard: ${why} Blocked by mistake? Add the command to "allows" in scripts/guard/cases.json, fix the rule, and tell the user.` };
+	});
+}
+```
+
+`MonitorCreate` is the background command tool of a separate package; list every tool in your setup that runs shell commands.
+Keep the door free of file reads and network calls, because it runs before each command.
+Block only what has a ready alternative, and name that alternative in the message.
+
+## Test it with recorded commands
+
+`scripts/guard/cases.json` holds the mistake and its nearest legitimate neighbors:
+
+```json
+{
+  "blocks": ["npx vitest run", "cd app && CI=1 npx vitest run --maxWorkers 4 > /tmp/all.log 2>&1"],
+  "allows": [
+    "npx vitest run src/date.test.ts",
+    "node scripts/full-tests.mjs",
+    "git commit -m \"Explain why npx vitest run is slow\"",
+    "cat > notes.md <<'EOF'\nnpx vitest run\nEOF"
+  ]
+}
+```
+
+`scripts/guard/rules.test.mjs` replays them as text and runs none of them:
+
+```js
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+import { door } from "./rules.mjs";
+
+const { blocks, allows } = JSON.parse(readFileSync(new URL("cases.json", import.meta.url), "utf8"));
+for (const command of blocks) test(`blocks ${command}`, () => assert.ok(door(command)));
+for (const command of allows) test(`allows ${command}`, () => assert.equal(door(command), undefined));
+```
+
+Run `node --test scripts/guard/rules.test.mjs` with your fast tests and in CI. Take the rule out once and see the `blocks` cases fail.
+
+## Prove it in pi
+
+1. Trust the project when pi asks, then type `/reload`.
+2. Have the agent run `npx vitest run --help`. The result is the `app-guard` message. Without the guard, the command only prints help.
+3. Have it run one test file. The command runs as usual.
+
+A quiet step 2 means the extension did not load: check that the session started in the folder that holds `.pi/extensions/`, and that the project is trusted.
+
+## What it leaves open
+
+- A session started in another project or in a subfolder does not load the door. The gate still applies.
+- A branch or worktree without the files has neither part.
+- Commands you type yourself with `!` are a different event, so the door leaves them alone.
+- An agent can rewrite the command or the rule. A guard prevents accidents; it is not a security boundary.
+- pi blocks the command when the handler throws an error. An extension that failed to load blocks nothing.
+
+## Repair a false block
+
+Add the blocked command to `allows`, see the test fail, then narrow the rule.
+Remove a rule that blocks legitimate work twice, or whose mistake the gate now makes impossible.

@@ -35,7 +35,7 @@ anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
 ├─ deploying        deploy · rollback
 ├─ writing          draft · tighten · comments · pr-description
 ├─ visual-designing compare · refine · motion（+ canvases、量測腳本）
-└─ solid-loop       apply-friction · author-skill · bootstrap
+└─ solid-loop       apply-friction · author-skill · bootstrap · write-guard
 共用                grilling · domain-modeling · human-feedback (uat) · agent-terse
 ```
 

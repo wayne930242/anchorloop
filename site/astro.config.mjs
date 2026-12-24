@@ -57,7 +57,7 @@ export default defineConfig({
 				{
 					label: "Guides",
 					translations: { "zh-TW": "指南" },
-					items: ["guide/skills", "guide/scoped-checks", "guide/merge-train", "guide/with-straw-boss"],
+					items: ["guide/skills", "guide/scoped-checks", "guide/project-guards", "guide/merge-train", "guide/with-straw-boss"],
 				},
 				{
 					label: "Extensions",

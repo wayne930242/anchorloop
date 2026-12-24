@@ -19,7 +19,7 @@ anchorloop            loop card · playbooks: autonomous-run, pause, pickup
 ├─ deploying        deploy · rollback
 ├─ writing          draft · tighten · comments · pr-description
 ├─ visual-designing compare · refine · motion  (+ canvases, measure script)
-└─ solid-loop       apply-friction · author-skill · bootstrap
+└─ solid-loop       apply-friction · author-skill · bootstrap · write-guard
 shared              grilling · domain-modeling · human-feedback (uat) · agent-terse
 ```
 
@@ -61,7 +61,7 @@ A playbook has an ownership line, numbered steps, and a `Reply:` line that sets 
 | `coordinating` | The plan closed: every task complete on its promised outcome or reported blocked or dropped, every checkpoint's anchor passing on the tree it accepted, and every child accounted for as done, replaced, or dropped. | `verification` (optional); six seams a host binds |
 | `integrating` | Passing full gates and a review with no P0 or P1 cover the merged head, including any results retained by a [`same` re-cut](/anchorloop/guide/merge-train/). Each car's approval is quoted. | `receive-car`, `train`, `urgent-car` |
 | `deploying` | Each target runs the version that was shipped, read from the target, with its approval quoted. | `deploy`, `rollback` |
-| `solid-loop` | The validator is clean and every edited section passes the no-op test. | `apply-friction`, `author-skill`, `bootstrap` |
+| `solid-loop` | The validator is clean and every edited section passes the no-op test. | `apply-friction`, `author-skill`, `bootstrap`, `write-guard` |
 
 <details>
 <summary>`coding`: premises for reviewed changes, and Mini SDD when a spec comes first</summary>
