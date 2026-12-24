@@ -9,7 +9,7 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export interface LedgerTask { id: number; uid?: string; subject: string; status: string; owner?: string; anchor?: string; check?: Check; evidence?: { ref?: unknown }[]; metadata?: { anchor?: string; waitsOn?: unknown; until?: unknown; herdr?: unknown; boundBranch?: { repo?: unknown; ref?: unknown }; sb?: { spec?: { check?: { run?: unknown } } } } }
+export interface LedgerTask { id: number; uid?: string; subject: string; status: string; owner?: string; anchor?: string; check?: Check; handedOver?: unknown; evidence?: { ref?: unknown }[]; metadata?: { anchor?: string; waitsOn?: unknown; until?: unknown; herdr?: unknown; boundBranch?: { repo?: unknown; ref?: unknown }; sb?: { spec?: { check?: { run?: unknown } } } } }
 /** A todo's check (pi-todo-ledger CONTRACT.md, "Task check"): witnessed `commands`, `verdicts` closed by a recorded verdict, or a `runner`'s. */
 export interface Check { commands?: unknown; verdicts?: { kind?: unknown; text?: unknown }[]; recorded?: { kind?: unknown; text?: unknown; result?: unknown }[]; runner?: unknown }
 /** A run of a command, or an evidence row (with the todo it was recorded on, and whether a child reported it), at its position on the branch. */
@@ -106,6 +106,13 @@ export function changeScopes(tasks: readonly LedgerTask[]): (number | undefined)
 	const doing = tasks.filter(t => t?.status === "in_progress" && !childOwned(t)), anchored = doing.filter(t => todoAnchor(t));
 	return doing.length ? (anchored.length ? anchored : doing).map(t => t.id) : [undefined];
 }
+
+/**
+ * A todo the ledger's hand-over event closed (CONTRACT.md, "Hand a todo over"): a train holds its check now. The event closes a todo that
+ * was open here (`p`, its entry before), and later writes keep it (`held`). An import can bring the field in, so one under way proves nothing.
+ */
+export const handedOver = (t: LedgerTask | undefined, p: LedgerTask | undefined, held: boolean, importing: boolean) =>
+	t?.status === "completed" && !!t.handedOver && filled(t.uid) && p?.uid === t.uid && (held || !importing && p.status !== "completed");
 
 const ISO = /^\d{4}-\d\d-\d\d(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?)?$/;
 /** An ISO date or date-time on a real calendar day still ahead: the rule of pi-todo-ledger and pi-straw-boss (src/todoledger.ts). */

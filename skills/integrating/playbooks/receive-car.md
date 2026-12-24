@@ -11,6 +11,9 @@
        deploy: <targets or none> | departs: <next|alone|with <ticket or branch>|after <ISO time>|by <ISO time>, comma-separated>
        accept: <evidence file or none>
        auth: "<the approver's words>" | coordinator: <who answers for the car>
+       then: <one step you still do after the landing; repeat the line per step, or none>
+
+   `then` is optional and never a reason to return a car. sb adds `todo:` itself; leave it as it is. From `received` the car's todo is the train's: report nothing further.
 
    `departs` defaults to `next`. `accept` names a file listing the accepted head, quoted nod, and result per required kind, or `none` when Settings' `accept` is empty. Obtain `auth` through the approval seam for the integration branch and every `strict` deploy target.
 

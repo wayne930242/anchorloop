@@ -9,7 +9,7 @@
  * answer judges (support/ledger-phase.ts).
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { absolute, anchorLine, binding, bound, callAnchor, changeScopes, childOwned, closing, commandsOf, evidenceRows, isProse, isReport, judge, type LedgerTask, loopSkill,
+import { absolute, anchorLine, binding, bound, callAnchor, changeScopes, childOwned, closing, commandsOf, evidenceRows, handedOver, isProse, isReport, judge, type LedgerTask, loopSkill,
 	NOTICE_TYPE, repoRoot, type Run, squeeze, todoAnchor, toolPath, type Verdict, waits } from "./support/close-guard-rules.ts";
 import { type Entry, type Part, partsOf, textOf } from "./support/branch-entries.ts";
 import { checkpoint, journal } from "./support/todo-journal.ts";
@@ -19,8 +19,8 @@ export { NOTICE_TYPE };
 
 /** One change of this session: `named` once a notice covered it, and born named while a notice covers its scope's current stretch. */
 type Change = { seq: number; id: string; code: boolean; named: boolean; path: string };
-/** A scope's changes, and whether a notice covers its current stretch (until a passing run, or its todo's entry changes). */
-type Scope = { task?: number; changes: Change[]; covered: boolean };
+/** A scope's changes, whether a notice covers its current stretch (until a passing run, or its todo's entry changes), and whether a train holds its todo. */
+type Scope = { task?: number; changes: Change[]; covered: boolean; handed?: boolean };
 
 /** Reads the branch in order and judges each scope that holds a change of this session. */
 export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoRoot(cwd)): Verdict[] {
@@ -28,7 +28,7 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 	const ownOf = (t: LedgerTask) => { const k = JSON.stringify([t.anchor, t.metadata?.anchor, t.metadata?.sb?.spec?.check?.run, t.check]); if (!anchors.has(k)) anchors.set(k, todoAnchor(t, bins)); return anchors.get(k); };
 	const calls = new Map<string, Part>(), monitors = new Map<string, string>();
 	const runs: Run[] = [], rows: Run[] = [], scopes = new Map<string, Scope>(), reminded = new Set<string>();
-	let tasks: LedgerTask[] = [], anchor: string[] | undefined, briefed = false, lastClose = -1, started = false;
+	let tasks: LedgerTask[] = [], anchor: string[] | undefined, briefed = false, lastClose = -1, started = false, importing = false;
 	const taskOf = (s: Scope) => s.task === undefined ? undefined : tasks.find(t => t?.id === s.task);
 	const cover = (s: Scope, covered: boolean) => { for (const c of s.changes) c.named = covered; s.covered = covered; };
 	/** A deleted or cleared todo is no longer named; its changes, each with its own named state, become the session's. */
@@ -64,9 +64,10 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 			tasks = snapshot;
 			started ||= tasks.some(t => t && ownOf(t));
 			for (const t of tasks) {
-				const p = before.get(t?.id), s = scopes.get(`#${t?.id}`);
-				if (t?.status === "completed" && p && p.status !== "completed") lastClose = seq;
+				const p = before.get(t?.id), s = scopes.get(`#${t?.id}`), handed = handedOver(t, p, s?.handed ?? false, importing);
+				if (t?.status === "completed" && p && p.status !== "completed" && !handed) lastClose = seq;
 				if (!t || !s || JSON.stringify(p) === JSON.stringify(t)) continue; // only todos holding a change are followed
+				s.handed = handed;
 				if (p?.uid !== t.uid) fold(`#${t.id}`); // an id reused after a clear is another todo
 				// A change to the todo's entry, its closing included, names its changes again; a prose anchor, verdicts, or a closed todo keep quiet.
 				else if (t.status !== "deleted" && !(t.status === "completed" && p?.status === "completed") && !ownOf(t)?.prose && ownOf(t)?.verdicts === undefined) cover(s, false);
@@ -80,6 +81,7 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 			if (line !== undefined) anchor = commandsOf(line, false);
 			briefed = true;
 		} else if (message.role === "assistant") {
+			importing = partsOf(message).some(p => p.type === "toolCall" && p.name === "todo" && p.arguments?.action === "import"); // until its result
 			for (const part of partsOf(message)) {
 				if (part.type === "text" && part.text) {
 					const line = anchorLine(part.text);
@@ -98,6 +100,7 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 			const ok = typeof code === "number" ? code === 0 : message.isError !== true;
 			const args = part.arguments;
 			const path = String(args?.path ?? "");
+			if (part.name === "todo" && args?.action === "import") importing = false;
 			if (part.name === "read" && ok && loopSkill(path)) started = true;
 			else if ((part.name === "write" || part.name === "edit") && ok && !isReport(path, cwd, root)) {
 				for (const task of changeScopes(tasks)) {
@@ -118,7 +121,7 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 	const doing = tasks.filter(t => t?.status === "in_progress");
 	// Without the loop started, the session's changes owe no anchor; a todo's are judged as before.
 	if (!started && anchor === undefined) scopes.delete("session");
-	return [...scopes].map(([key, s]) => {
+	return [...scopes].filter(([, s]) => !s.handed).map(([key, s]) => {
 		const task = taskOf(s);
 		const last = s.changes.findLast(c => c.code) ?? s.changes.at(-1)!;
 		const own = task && ownOf(task), prose = !!own?.prose, verdicts = own?.verdicts, commands = own ? own.commands : anchor;

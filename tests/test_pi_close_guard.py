@@ -502,6 +502,33 @@ class TestCloseGuard(unittest.TestCase):
         self.assertIn("`make check`", deleted, "a deleted todo's change is the session's")
         self.assertNotIn("#1", deleted, "the deleted todo is not named")
 
+    def test_a_todo_handed_over_to_a_train_closes_without_a_notice(self) -> None:
+        task = {"id": 1, "uid": "t_abcdefghij", "subject": "fix", "status": "in_progress", "anchor": "make check"}
+        over = {**task, "status": "completed", "handedOver": {"to": "car:817d7ebf1", "receipt": "received", "line": "train 1224ha", "at": "2026-12-24T00:14:00.000Z"}}
+        link = {"link": "car:817d7ebf1", "at": "2026-12-24T01:30:00.000Z"}
+        work = [todos(task), *edit("e1")]
+        self.assertIsNone(self.notice([*work, todos(over)]))
+        self.assertIsNone(self.notice([*work, *bash("b1", "make check"), todos(over)]), "nor is it asked for evidence")
+        self.assertIsNone(self.notice([*work, todos(over), todos({**over, "settled": [{**link, "line": "landed"}]})]), "landing keeps it handed over")
+        self.assertIsNone(self.notice([*work, delta(work[0], "d1", over)]))
+        self.assertIn("under #1", self.notice([*work, todos({**task, "status": "completed"})]), "an agent's own closing still needs the run")
+        back = {**task, "returned": [{**link, "reason": "gate red"}]}
+        self.assertIn("under #1", self.notice([*work, todos(over), todos(back)]), "a returned car is the session's again")
+        self.assertIn("under #1", self.notice([*work, todos(over), todos(back), todos({**back, "status": "completed"})]))
+        waiting = {"id": 2, "subject": "wait", "status": "in_progress", "metadata": {"waitsOn": "CI"}}
+        aside = [*loop(), *edit("e0"), todos(task, waiting)]
+        self.assertIsNone(self.notice([*aside, todos(over, waiting)]), "a hand-over is no completion that ends the session's wait")
+
+    def test_an_imported_hand_over_is_no_receipt(self) -> None:
+        task = {"id": 1, "uid": "t_abcdefghij", "subject": "fix", "status": "in_progress", "anchor": "make check"}
+        over = {**task, "status": "completed", "handedOver": {"to": "car:817d7ebf1", "receipt": "received", "line": "train 1224ha", "at": "2026-12-24T00:14:00.000Z"}}
+        work = [todos(task), *edit("e1")]
+        load = [call("todo", "i1", action="import", path="list.json"), todos(over), result("todo", "i1")]
+        self.assertIn("under #1", self.notice([*work, *load]))
+        self.assertIsNotNone(self.notice([*work, todos(), *load]), "a cleared list")
+        self.assertIsNotNone(self.notice([*work, todos(), todos(over)]), "an import by event has no call")
+        self.assertIsNone(self.notice([todos(), load[0], load[2], *work, todos(over)]), "a finished import doubts no later receipt")
+
     def test_a_change_after_a_pass_starts_a_new_stretch_with_the_ledger(self):
         branch, line = self.deliver([say("Anchor: `make check`"), todos({"id": 1, "subject": "later", "status": "pending"}), *edit("e1")])
         self.assertIn("`make check`", line)

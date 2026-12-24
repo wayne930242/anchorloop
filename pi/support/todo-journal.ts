@@ -25,6 +25,7 @@ function check(c: unknown): boolean {
 			&& optional(r.head, h => string(h) && /^[0-9a-f]{7,64}$/.test(h))));
 }
 
+const event = (...keys: string[]) => (x: unknown) => object(x) && keys.every(k => text(x[k])) && string(x.at);
 const live = (s: unknown) => s === "pending" || s === "in_progress" || s === "completed";
 function task(t: unknown): t is LedgerTask {
 	return object(t) && positive(t.id) && string(t.subject) && (live(t.status) || t.status === "deleted")
@@ -36,6 +37,8 @@ function task(t: unknown): t is LedgerTask {
 		&& optional(t.blockedBy, list(positive)) && optional(t.metadata, object) && optional(t.anchor, text) && optional(t.check, check)
 		&& optional(t.points, p => typeof p === "number" && p >= 0 && p <= 10)
 		&& optional(t.graph, g => g === "single-loop" || g === "fan-out/fan-in" || g === "orchestrator-worker")
+		&& optional(t.handedOver, event("to", "receipt", "line")) && optional(t.returned, list(event("link", "reason")))
+		&& optional(t.settled, list(event("link", "line"))) && optional(t.source, text)
 		&& optional(t.evidence, list(e => object(e) && text(e.command) && outcome(e.result) && string(e.at) && optional(e.sha, string)
 			&& optional(e.ref, r => string(r) && [...r].length <= 64 && /^\S*$/.test(r))));
 }
