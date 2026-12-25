@@ -37,7 +37,7 @@ One task per unit of work, written before its child starts:
 - **Detail**: the app, a parallel writer's isolated checkout, and the exact path of any artifact a dependent reads.
 - **Wait**: a task waiting on a person or a time names it in the plan, and a scheduled check of yours ends the wait, so no stale notice wakes you.
 
-The command anchor is the smallest red-first test, UI checks included, with the project's fast tree-wide checks (`coding`'s Anchor); full suites and builds belong at the checkpoint.
+The command anchor is the smallest red-first test, UI checks included, with the project's fast tree-wide checks (`coding`'s Anchor); full suites and builds run once, at the release or train checkpoint.
 
 ## 3. Place checkpoints
 

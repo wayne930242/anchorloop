@@ -5,7 +5,7 @@ description: Use when evaluating human feedback, conducting interactive UI verif
 
 # Human Feedback
 
-Turn a person's reaction to working output into an evidence-backed root cause and a correction made at that root.
+Turn a person's reaction to working output into an evidence-backed root cause and a correction made at that root. When the person asks for one small change, make it and stop: steps 2 to 4 are for a reaction whose cause is unclear or that came back.
 
 ## 1. Enter
 
@@ -26,4 +26,4 @@ Propose the smallest correction that removes the friction where it originates, p
 
 ## 4. Hand off
 
-Return the confirmed chain as decision input to `coding` for a source fix, or to `writing` for a document fix. For a preference or convention rather than an isolated bug, place it by `solid-loop`'s Placement. On a repeat per `anchorloop` Findings (first user code/process correction included), raise enforcement via `solid-loop`.
+Return the confirmed chain as decision input to `coding` for a source fix, or to `writing` for a document fix. For a preference or convention rather than an isolated bug, place it by `solid-loop`'s Placement. On a repeat per `anchorloop` Findings, raise enforcement via `solid-loop`.
