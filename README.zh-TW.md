@@ -29,7 +29,7 @@ anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
 ├─ answering        explain · compare
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
-├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · property-check（+ Mini SDD）
+├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · property-check（+ Mini SDD）
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams、選用的逐項查證）
 ├─ integrating      receive-car · train · urgent-car（+ seams）
 ├─ deploying        deploy · rollback

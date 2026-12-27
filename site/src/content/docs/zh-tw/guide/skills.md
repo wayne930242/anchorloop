@@ -13,7 +13,7 @@ anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
 ├─ answering        explain · compare
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
-├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · property-check（+ Mini SDD）
+├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · property-check（+ Mini SDD）
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams、選用的逐項查證）
 ├─ integrating      receive-car · train · urgent-car（+ seams）
 ├─ deploying        deploy · rollback
@@ -52,7 +52,7 @@ flowchart LR
 
 | Skill | Anchor | Playbook |
 | --- | --- | --- |
-| `coding` | 驗證改動檔案的測試，加上專案的快速全樹檢查。改到共用程式碼時，也驗證其呼叫端。 | `bug-fix`、`feature`、`refactoring`、`perf`、`prototype`、`registered-flow`、`state-model`、`property-check` |
+| `coding` | 驗證改動檔案的測試，加上專案的快速全樹檢查。改到共用程式碼時，也驗證其呼叫端。 | `bug-fix`、`feature`、`refactoring`、`perf`、`prototype`、`registered-flow`、`state-model`、`testing`、`property-check` |
 | `investigating` | 精確的問題與它的完成界線：已回答，或精確指出缺少的證據。 | `research`、`diagnose` |
 | `inspecting` | 範圍內每一項都有結論與證據。 | `diff-review`、`qa-release` |
 | `answering` | 每個重要主張都附出處與證據等級。 | `explain`、`compare` |
@@ -70,6 +70,8 @@ flowchart LR
 使用者要 spec，或使用者自己決定的取捨卡住設計時，`coding` 依 `MINI-SDD.md`：一個 `docs/specs/<日期>-<slug>/` 資料夾，放 `decision.md`、`spec.md`、`design.md` 與 `verification.md`，spec 要等使用者核准才能做任何 production 修改。
 `registered-flow` playbook 把一筆紀錄的狀態轉移集中登記在一份定義裡：只有一個地方能寫狀態，流程圖與測試都從定義產生，定義以外的寫入會讓檢查失敗。
 `state-model` playbook 把規則取決於多個參與者的重試、重啟或逾時如何交錯的流程，當成 TLA+ 模型檢查，找到的 bug 路徑變成會失敗的測試；它要花改動本身兩到三倍的 token，所以 `coding` 在設計檢查點提出、使用者同意才跑。
+
+用 `testing` 讓測試保持精簡：一個行為只證明一次，放在抓得到錯的最低一層；平常只跑受影響的測試，整套關卡每次發版或每班列車只跑一次；要刪測試，先證明另一個測試抓得到同樣的錯。覆蓋率不當目標。
 
 規則已談定時，用 `property-check` 產生測試輸入或執行可重播的帶種子模擬，驗證實際程式是否遵守規則。
 

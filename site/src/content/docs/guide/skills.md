@@ -13,7 +13,7 @@ anchorloop            loop card · playbooks: autonomous-run, pause, pickup
 ├─ answering        explain · compare
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
-├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · property-check  (+ Mini SDD)
+├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · property-check  (+ Mini SDD)
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams, optional verification)
 ├─ integrating      receive-car · train · urgent-car  (+ seams)
 ├─ deploying        deploy · rollback
@@ -52,7 +52,7 @@ A playbook has an ownership line, numbered steps, and a `Reply:` line that sets 
 
 | Skill | Anchor | Playbooks |
 | --- | --- | --- |
-| `coding` | The tests that assert the touched files and the project's fast tree-wide checks. Shared code changes also check their callers. | `bug-fix`, `feature`, `refactoring`, `perf`, `prototype`, `registered-flow`, `state-model`, `property-check` |
+| `coding` | The tests that assert the touched files and the project's fast tree-wide checks. Shared code changes also check their callers. | `bug-fix`, `feature`, `refactoring`, `perf`, `prototype`, `registered-flow`, `state-model`, `testing`, `property-check` |
 | `investigating` | The exact question and its completion boundary: answered, or the missing evidence named precisely. | `research`, `diagnose` |
 | `inspecting` | Every scoped item has a verdict and its evidence. | `diff-review`, `qa-release` |
 | `answering` | Every material claim carries its source and evidence grade. | `explain`, `compare` |
@@ -70,6 +70,8 @@ A change the loop sends to review writes three to five premises before the first
 When the user asks for a spec, or a user-owned trade-off blocks the design, `coding` follows `MINI-SDD.md`: a `docs/specs/<date>-<slug>/` folder with `decision.md`, `spec.md`, `design.md`, and `verification.md`, where the spec waits for the user's approval before any production edit.
 The `registered-flow` playbook puts a record's status transitions in one registered definition, with a single writer, a chart and tests derived from it, and a check that fails on a write outside it.
 The `state-model` playbook checks a flow whose rules turn on how actors' retries, restarts, or timeouts interleave as a TLA+ model whose bug paths become red tests; `coding` offers it at a design checkpoint and runs it when the user agrees, since it costs two to three times the tokens of the change.
+
+Use `testing` to keep the suite small: one proof per behavior at the lowest layer that catches the fault, only affected tests per change, the full gates once per release or train, and no test removed until another is shown to catch its fault. Coverage is no target.
 
 Use `property-check` to test agreed rules against generated inputs or seeded simulations of the real code.
 
