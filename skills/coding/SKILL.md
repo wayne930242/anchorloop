@@ -30,7 +30,7 @@ When the user asks for a spec, or a user-owned trade-off, material ambiguity, or
 - [prototype](playbooks/prototype.md): disposable code that settles a design or behavior question.
 - [registered-flow](playbooks/registered-flow.md), beside the task's playbook: a change to the transitions of a record with a status or stage (order, request, ticket, job), registered in one definition that tests and a chart derive from.
 - [state-model](playbooks/state-model.md): for designs that hinge on interleavings or flows with recurring bugs, offer TLA+ at the design checkpoint (two to three times the change's tokens). Ask before running; report the offer if unattended. Turn modeled bug paths into red tests. Use `bug-fix` for one interleaving and `property-check` for many under agreed rules.
-- [testing](playbooks/testing.md), beside the task's playbook when a change adds or edits tests, or alone to trim a slow, brittle, or doubled suite: what deserves a test, at which layer, when it runs, and how one is removed.
+- [testing](playbooks/testing.md), beside the task's playbook when a change adds, edits, or removes tests, or alone to trim a slow, brittle, or doubled suite: what deserves a test, at which layer, when it runs, and how one is removed.
 - [property-check](playbooks/property-check.md), beside the task's playbook: parsers, serializers, data-leak boundaries, and clock or shared-slot logic, checked over generated inputs or a seeded simulation.
 
 ## References
