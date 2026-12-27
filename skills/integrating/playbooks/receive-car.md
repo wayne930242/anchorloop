@@ -11,9 +11,11 @@
        deploy: <targets or none> | departs: <next|alone|with <ticket or branch>|after <ISO time>|by <ISO time>, comma-separated>
        accept: <evidence file or none>
        auth: "<the approver's words>" | coordinator: <who answers for the car>
-       then: <one step you still do after the landing; repeat the line per step, or none>
+       then: <one acceptance step after the landing; repeat the line per step, or none>
+       handoff: <absolute path to the handoff file; with steps only>
 
-   `then` is optional and never a reason to return a car. sb adds `todo:` itself; leave it as it is. From `received` the car's todo is the train's: report nothing further.
+   `then` is optional and never a reason to return a car. Whoever checks the landing did not write the car, so the handoff file must be enough alone: what changed and who sees it, address, account type and test data (no passwords), actions and expected results, gaps, rollback, approvals quoted with their scope, and your session id.
+   sb adds `todo:` itself; leave it as it is. At `received` sb hands the todo to the train: report nothing further and continue ready work. After the landing the project's lead has the steps checked. The work order's writer still closes its tickets.
 
    `departs` defaults to `next`. `accept` names a file listing the accepted head, quoted nod, and result per required kind, or `none` when Settings' `accept` is empty. Obtain `auth` through the approval seam for the integration branch and every `strict` deploy target.
 
