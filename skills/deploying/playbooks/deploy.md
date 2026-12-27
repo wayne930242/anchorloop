@@ -8,7 +8,7 @@
 4. **Announce** a deploy you start yourself through the escalation route, naming the target; a deploy your merge triggers needs none.
 5. **Prepare each target.** Do what `Deploy` adds for it (a confirmation, a window, a backup), apply the [Rules](../SKILL.md#rules), and on production or any live target run the dry run first and read what it plans.
 6. **Deploy,** in order, per `Deploy`, each command through the Step runner.
-7. **Verify** each target with `Deploy verify`: done is the target running this train's own version, read from the target. A green job, an accepted request, or a finished monitor is not done; read the run's conclusion, not that its monitor ended.
+7. **Verify** each target with `Deploy verify`: done is the target running this train's own version, read from the target. A green job, an accepted request, or a finished monitor is not done; read the run's conclusion, not that its monitor ended. Then check the journeys the change touches and the errors the target reports ([testing](../../coding/playbooks/testing.md) step 7); a fault there is a failure.
 8. **Failure** on a target goes to [rollback](rollback.md).
 9. **Record** the version each target runs in the ledger, and the verdict per target.
 

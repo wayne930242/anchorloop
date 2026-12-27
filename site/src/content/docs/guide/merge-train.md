@@ -97,7 +97,7 @@ When one is missing, the owner does not depart and escalates `blocked`, because 
 | --- | --- |
 | `Light checks` | The checks to run before handoff and how to report them. |
 | `Train assembly` | Project steps after the cars are merged and before the gates, such as migration reordering. |
-| `Full gates` | The heavy checks, how to find the guilty car on red, and which failures may be rerun as flakes. |
+| `Full gates` | The checks every train runs, the large tests that run only for a minor or major release, how to find the guilty car on red, and which failures may be rerun as flakes. |
 | `Merge` | How the train enters the integration branch. |
 | `Post-merge` | What to watch after the merge, and the steps for closing tickets. |
 | `Deploy` | Stage `deploy`: how the train reaches each target, in what order, and how a failed one is rolled back. |

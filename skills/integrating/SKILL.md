@@ -27,7 +27,7 @@ The project skill holds every concrete check, found by these headings exactly as
 |---|---|---|
 | `## Light checks` | coordinator | The checks to run before handoff and how to report them. |
 | `## Train assembly` | owner | Project steps after the cars are merged and before the gates (migration reordering, snapshots). |
-| `## Full gates` | owner | The heavy checks, which depend on the clock (run at low load), how to find the guilty car on red, and which failures may be rerun as flakes. |
+| `## Full gates` | owner | The checks every train runs; the large tests, marked `minor or major only` with the releases that run them; which depend on the clock (run at low load), how to find the guilty car on red, and which failures may be rerun as flakes. |
 | `## Merge` | owner | How the train enters the integration branch. |
 | `## Post-merge` | owner | What to watch after the merge, how to confirm the release, and the ticket closer's steps. |
 | `## Deploy` | owner | Stage `deploy`: how the train reaches each target, in what order, what a target needs beyond the slip's `auth`, how a failed one is rolled back. |

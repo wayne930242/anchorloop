@@ -97,7 +97,7 @@ host 在 session 指令裡用一段 `## Seam bindings` 綁定它們，每個 sea
 | --- | --- |
 | `Light checks` | 交接前要跑的檢查，以及怎麼回報。 |
 | `Train assembly` | 車廂合併之後、gate 之前的專案步驟，例如 migration 重新排序。 |
-| `Full gates` | 重量級檢查、紅燈時怎麼找出肇事的車廂，以及哪些失敗可以當成 flake 重跑。 |
+| `Full gates` | 每班都跑的檢查、只在中版號以上才跑的大型測試、紅燈時怎麼找出肇事的車廂，以及哪些失敗可以當成 flake 重跑。 |
 | `Merge` | 列車怎麼進入整合 branch。 |
 | `Post-merge` | 合併後要盯什麼，以及關票的步驟。 |
 | `Deploy` | `deploy` 階段：列車怎麼到達每個目標、順序，以及失敗的目標怎麼 rollback。 |
