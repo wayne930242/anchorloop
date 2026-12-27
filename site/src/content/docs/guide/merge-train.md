@@ -57,7 +57,7 @@ A green job, an accepted request, or a finished monitor is not done.
 <summary>Deploy rules and rollback</summary>
 
 - Before an `rsync --delete`, list the runtime files the target holds and confirm each is excluded.
-- Run the project's tests before any deploy; inside a train, `Full gates` on the merged head is that run.
+- Have a green run of the project's gates before any deploy, with the large tests only for a minor or major release; inside a train, `Full gates` on the merged head is that run.
 - On production and other live targets, run the dry run (Ansible `--check` or the tool's equivalent) first and read what it plans.
 - Before a destructive sync, verify the target directory exists and is non-empty.
 - One train at a time per target: a later train waits for the earlier one's `Deploy verify` there.

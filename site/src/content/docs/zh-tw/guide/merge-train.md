@@ -57,7 +57,7 @@ job 綠燈、請求被接受，或 monitor 結束，都不算完成。
 <summary>部署規則與 rollback</summary>
 
 - `rsync --delete` 之前，先列出目標上的 runtime 檔案，確認每一個都已排除。
-- 任何部署之前先跑專案的測試；在列車裡，合併後 head 上的 `Full gates` 就是那次測試。
+- 任何部署之前，專案的關卡都要通過，大型測試只在中版號以上才跑；在列車裡，合併後 head 上的 `Full gates` 就是那次測試。
 - 在 production 與其他上線中的目標，先跑 dry run（Ansible 的 `--check` 或該工具的對應功能）並讀它預計做什麼。
 - 破壞性的同步之前，先確認目標目錄存在且不是空的。
 - 每個目標同一時間只有一班列車：後一班要等前一班在那裡通過 `Deploy verify`。
