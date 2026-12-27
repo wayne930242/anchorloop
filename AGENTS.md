@@ -15,12 +15,12 @@ This repository is the `pi-anchorloop` package: the workflow skills in `skills/`
 ## Versioning & Release Directives
 
 - Bump the version in `package.json` and `pyproject.toml` together whenever package capabilities, workflow contracts, or configurations change.
-- Before pushing a `v*` tag, run both checks under Development Workflow in a clean detached worktree of the commit to tag (`git worktree add --detach <dir> <sha>`, removed afterwards): files a working tree holds outside git can let `validate_all.py` pass where the publish workflow fails, as v2.15.0 did.
+- Before pushing a `v*` tag, run `validate_all.py` in a clean detached worktree of the commit to tag (`git worktree add --detach <dir> <sha>`, removed afterwards): files a working tree holds outside git can let `validate_all.py` pass where the publish workflow fails, as v2.15.0 did. The Publish workflow runs the whole test suite, once, before it publishes; when it is red, fix the fault and tag the next patch version.
 
 ## Development Workflow
 
 - Run `uv run python hooks/validate_all.py .` to ensure skills and rules conform to the compactness and quality baselines.
-- Run `uv run --with pytest pytest -q` before declaring verification complete; `tests/test_pi_extension.py` loads the pi extension with Node.
+- Run the test files that cover your change (`uv run --with pytest pytest -q tests/test_NAME.py`) before declaring verification complete; `tests/test_pi_extension.py` loads the pi extension with Node.
 
 ## Docs
 
