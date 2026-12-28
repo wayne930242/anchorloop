@@ -1,4 +1,4 @@
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, ToolResultEvent } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "./files.ts";
 import type { Creation, Preview, ScopedChecks } from "./service.ts";
 import type { Session } from "./sources.ts";
@@ -48,9 +48,21 @@ export function parseCommand(args: string): { action: string; fields: Record<str
 	return { action, fields };
 }
 
-export function registerSurfaces(pi: ExtensionAPI, checks: ScopedChecks): void {
+export function registerSurfaces(pi: ExtensionAPI, checks: ScopedChecks, env: NodeJS.ProcessEnv = process.env) {
+	const name = "scoped_check";
+	function enable(needed: boolean) {
+		const all = pi.getAllTools?.() ?? [];
+		if (!all.some(t => t.name === name && t.exposure === "deferred")) return;
+		// A closing child normally carries neither this tool nor the loader.
+		if (!needed && env.PI_SUBAGENT_AUTO_EXIT === "1") return;
+		const search = all.some(t => t.name === "tool_search" && t.reachesTools && t.exposure !== "hidden");
+		const active = pi.getActiveTools(), add = search && !needed ? "tool_search" : name;
+		if (!active.includes(add)) pi.setActiveTools([...active, add]);
+	}
+	pi.on("before_agent_start", event => enable("prompt" in event && event.prompt.startsWith('<skill name="solid-loop"')));
 	pi.registerTool({
-		name: "scoped_check",
+		name,
+		exposure: "deferred",
 		label: "Scoped check",
 		description: "Create a check that comments on later edits adding a given text in given files, or preview which checks one added line would match.",
 		parameters,
@@ -70,4 +82,8 @@ export function registerSurfaces(pi: ExtensionAPI, checks: ScopedChecks): void {
 			}
 		},
 	});
+	return (event: ToolResultEvent) => {
+		if (event.toolName === "read" && !event.isError && /(?:^|[\\/])solid-loop[\\/](?:SKILL|playbooks[\\/]write-guard)\.md$/.test(String(event.input?.path))
+			&& event.content.some(c => c.type === "text" && c.text.includes(name))) enable(true);
+	};
 }

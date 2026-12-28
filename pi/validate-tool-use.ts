@@ -31,7 +31,7 @@ export interface Options {
 
 export default function (pi: ExtensionAPI, { loadLayers = () => import("pi-layers") }: Options = {}) {
 	const checks = scopedChecks(loadLayers), writes = preimages();
-	registerSurfaces(pi, checks);
+	const onSkillRead = registerSurfaces(pi, checks);
 
 	/** The physical path a call names and the lines it added, or undefined when they cannot be told. */
 	function changed(event: ToolResultEvent, cwd: string): { path: string; additions: Addition[]; text?: string } | undefined {
@@ -58,6 +58,7 @@ export default function (pi: ExtensionAPI, { loadLayers = () => import("pi-layer
 	pi.on("session_shutdown", () => writes.clear());
 
 	pi.on("tool_result", async (event, ctx) => {
+		if (event.toolName === "read") return onSkillRead(event);
 		if (event.isError || !mutates(event.toolName)) return;
 		const filePath = event.input.path;
 		if (typeof filePath !== "string") return;

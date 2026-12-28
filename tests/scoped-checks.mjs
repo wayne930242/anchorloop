@@ -9,6 +9,32 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { agentDir, approve, area, base, check, checkout, home, layers, opened, patchOf, put, session, trust, worktree } from "./scoped_checks_harness.mjs";
 
+test("scoped_check costs nothing at startup, follows solid-loop and stays reachable without search", async () => {
+	const { registerSurfaces } = await import("../pi/support/scoped-checks/surface.ts");
+	for (const search of [true, false]) {
+		let tool, active = ["read"];
+		const hooks = {};
+		const onRead = registerSurfaces({
+			on(name, handler) { hooks[name] = handler; }, registerCommand() {}, registerTool(t) { tool = t; },
+			getActiveTools: () => active, setActiveTools: names => { active = names; },
+			getAllTools: () => search ? [tool, { name: "tool_search", reachesTools: () => "all" }] : [tool],
+		}, {}, {});
+		const { name: n, description: d, parameters: p, promptGuidelines = [] } = tool;
+		const size = JSON.stringify({ n, d, p }).length + promptGuidelines.join("\n").length;
+		assert.ok(size <= 1362, String(size));
+		assert.equal(tool.exposure, "deferred");
+		hooks.before_agent_start({ prompt: "scoped_check example" });
+		assert.deepEqual(active, ["read", search ? "tool_search" : n]);
+		onRead({ toolName: "read", input: { path: "/skills/solid-loop/SKILL.md" }, content: [{ type: "text", text: "Use `scoped_check`" }] });
+		assert.ok(active.includes(n));
+		hooks.before_agent_start({});
+		assert.equal(active.filter(name => name === n).length, 1);
+		active = ["read"];
+		hooks.before_agent_start({ prompt: '<skill name="solid-loop" location="/skills/solid-loop/SKILL.md">' });
+		assert.ok(active.includes(n));
+	}
+});
+
 const quiet = (text) => assert.equal(text, "");
 const says = (text, ...parts) => { for (const part of parts) assert.ok(text.includes(part), `expected ${JSON.stringify(part)} in ${JSON.stringify(text)}`); };
 const lacks = (text, part) => assert.ok(!text.includes(part), `unexpected ${JSON.stringify(part)} in ${JSON.stringify(text)}`);
