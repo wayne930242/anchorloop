@@ -22,7 +22,9 @@ Attend to the person's problem ahead of the fix they propose, and name separatel
 
 ## 3. Correct at the source
 
-Propose the smallest correction that removes the friction where it originates, phrased as observable expected behavior. When wording creates the friction, rewrite it to state that behavior directly; when behavior or design does, correct the source and align the document. The correction lands on the causal decision, so the friction cannot return through a sibling path, and follows the pattern and layer that already govern that source; a guard or fallback that masks the root belongs in the root instead. Use `grilling` when the alternatives carry a user-owned trade-off; otherwise state cause and correction and continue.
+Propose the smallest correction that removes the friction where it originates, phrased as observable expected behavior. When wording creates the friction, rewrite it to state that behavior directly; when behavior or design does, correct the source and align the document. The correction lands on the causal decision and follows the pattern and layer that already govern that source; a guard or fallback that masks the root belongs in the root instead. Use `grilling` when the alternatives carry a user-owned trade-off; otherwise state cause and correction and continue.
+
+A comment rarely says everything the fix must settle. Keep the [taste log](../visual-designing/SKILL.md#taste-log) for the rest: how you read the comment, what you changed beyond its words, and the corrections you weighed. Hand it over with the fix, for a small change too.
 
 ## 4. Hand off
 
