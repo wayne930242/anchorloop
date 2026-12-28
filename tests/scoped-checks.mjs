@@ -35,6 +35,28 @@ test("scoped_check costs nothing at startup, follows solid-loop and stays reacha
 	}
 });
 
+for (const route of ["declared", "stored", "steered", "bash", "injector"]) test(`solid-loop enables scoped_check via ${route}`, async () => {
+	const { registerSurfaces } = await import("../pi/support/scoped-checks/surface.ts");
+	const hooks = {};
+	let active = [], tool;
+	const onRead = registerSurfaces({
+		on(name, handler) { hooks[name] = handler; }, registerCommand() {}, registerTool(t) { tool = t; },
+		getActiveTools: () => active, setActiveTools: names => { active = names; },
+		getAllTools: () => [tool, { name: "tool_search", reachesTools: () => "all" }],
+	}, {}, { PI_SUBAGENT_AUTO_EXIT: "1", PI_SUBAGENT_SKILLS: '["solid-loop"]' });
+	if (route === "injector") hooks.before_agent_start({ prompt: "task", systemPromptOptions: { skills: [{ name: "solid-loop" }] } });
+	const text = '<skill name="solid-loop" location="/x">use scoped_check</skill>';
+	const message = { role: "custom", customType: "pi-herdr-agents:declared-skills", content: [{ type: "text", text }] };
+	if (route === "declared") hooks.before_agent_start({ messageType: "custom", message });
+	if (route === "stored") hooks.before_agent_start({ prompt: "task" }, { sessionManager: { getBranch: () => [{ ...message, type: "custom_message" }] } });
+	if (route === "steered") {
+		const reply = hooks.message_end?.({ message: { role: "user", content: text } });
+		assert.match(reply?.message.content ?? "", /scoped_check is loaded/);
+	}
+	if (route === "bash") onRead({ toolName: "bash", input: { command: 'cat "/skills/solid-loop/SKILL.md"' }, content: message.content });
+	assert.deepEqual(active, ["scoped_check"]);
+});
+
 const quiet = (text) => assert.equal(text, "");
 const says = (text, ...parts) => { for (const part of parts) assert.ok(text.includes(part), `expected ${JSON.stringify(part)} in ${JSON.stringify(text)}`); };
 const lacks = (text, part) => assert.ok(!text.includes(part), `unexpected ${JSON.stringify(part)} in ${JSON.stringify(text)}`);

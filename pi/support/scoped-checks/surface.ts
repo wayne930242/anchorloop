@@ -57,9 +57,34 @@ export function registerSurfaces(pi: ExtensionAPI, checks: ScopedChecks, env: No
 		if (!needed && env.PI_SUBAGENT_AUTO_EXIT === "1") return;
 		const search = all.some(t => t.name === "tool_search" && t.reachesTools && t.exposure !== "hidden");
 		const active = pi.getActiveTools(), add = search && !needed ? "tool_search" : name;
-		if (!active.includes(add)) pi.setActiveTools([...active, add]);
+		if (active.includes(add)) return;
+		pi.setActiveTools([...active, add]);
+		return add;
 	}
-	pi.on("before_agent_start", event => enable("prompt" in event && event.prompt.startsWith('<skill name="solid-loop"')));
+	const declared = "pi-herdr-agents:declared-skills";
+	const block = (content: unknown) => typeof content === "string" ? content.includes('<skill name="solid-loop"') :
+		Array.isArray(content) && content.some(c => c.type === "text" && c.text.includes('<skill name="solid-loop"'));
+	// The host consumes this variable and adds its message after the first turn's tool selection.
+	let injecting = env.PI_SUBAGENT_SKILLS?.includes('"solid-loop"');
+	pi.on("before_agent_start", (event, ctx) => {
+		const offered = injecting && event.systemPromptOptions?.skills?.some(s => s.name === "solid-loop");
+		injecting = false;
+		const current = event.messageType === "custom" ? event.message.customType === declared && block(event.message.content) : event.prompt?.startsWith('<skill name="solid-loop"');
+		const branch = ctx?.sessionManager.getBranch?.() ?? [];
+		for (let i = branch.length - 1; i >= 0; --i) {
+			const e = branch[i];
+			if (e.type === "message" && e.message.role === "assistant") break;
+			if (e.type === "custom_message" && e.customType === declared && block(e.content)) { enable(true); return; }
+		}
+		enable(!!(offered || current));
+	});
+	pi.on("message_end", ({ message }) => {
+		if (message.role !== "user" && !(message.role === "custom" && message.customType === declared)) return;
+		if (!block(message.content) || !enable(true)) return;
+		const text = "\nscoped_check is loaded; callable from your next model call, do not search.";
+		const content = typeof message.content === "string" ? message.content + text : [...message.content, { type: "text" as const, text }];
+		return { message: { ...message, content } };
+	});
 	pi.registerTool({
 		name,
 		exposure: "deferred",
@@ -83,7 +108,10 @@ export function registerSurfaces(pi: ExtensionAPI, checks: ScopedChecks, env: No
 		},
 	});
 	return (event: ToolResultEvent) => {
-		if (event.toolName === "read" && !event.isError && /(?:^|[\\/])solid-loop[\\/](?:SKILL|playbooks[\\/]write-guard)\.md$/.test(String(event.input?.path))
+		if (event.isError) return;
+		const path = event.toolName === "read" ? event.input?.path :
+			/^\s*(?:cd\s+\S+\s*&&\s*)?cat\s+['"]?([^\s'";|&*?$]+\/SKILL\.md)['"]?\s*$/.exec(String(event.input?.command))?.[1];
+		if (/(?:^|[\\/])solid-loop[\\/](?:SKILL|playbooks[\\/]write-guard)\.md$/.test(String(path))
 			&& event.content.some(c => c.type === "text" && c.text.includes(name))) enable(true);
 	};
 }

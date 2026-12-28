@@ -58,7 +58,7 @@ export default function (pi: ExtensionAPI, { loadLayers = () => import("pi-layer
 	pi.on("session_shutdown", () => writes.clear());
 
 	pi.on("tool_result", async (event, ctx) => {
-		if (event.toolName === "read") return onSkillRead(event);
+		if (event.toolName === "read" || event.toolName === "bash") return onSkillRead(event);
 		if (event.isError || !mutates(event.toolName)) return;
 		const filePath = event.input.path;
 		if (typeof filePath !== "string") return;
