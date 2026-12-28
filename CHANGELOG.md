@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.25.0
+
+Agents now keep a taste log: the looks, wording and other design choices the person did not specify, each with its reason and the alternatives weighed.
+Design work, feature work and acceptance hand over at most seven, the ones likeliest to be overturned first.
+A fix that follows a person's comment also says how the comment was read and what else it changed.
+
+代理現在會記下「使用者沒指定、由代理決定」的外觀、用字和其他設計選擇，附上理由和考慮過的做法。
+設計、功能開發和驗收交件時最多列七項，最可能想改的排在前面。
+依使用者的意見修改時，也會說明怎麼理解那句意見，以及另外改了什麼。
+
 ## 3.24.0
 
 When pi has `tool_search`, it loads `scoped_check` on request or when the agent reads the `solid-loop` skill.
