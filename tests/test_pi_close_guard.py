@@ -113,6 +113,11 @@ class TestCloseGuard(unittest.TestCase):
         self.assertLessEqual(len(text), 200)
         return text
 
+    def test_incremental_settles(self) -> None:
+        proc = subprocess.run([shutil.which("node"), "--test", "tests/close-guard-incremental.mjs"],
+                              cwd=REPO, capture_output=True, text=True, timeout=30)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
     def test_mixed_ledger_matches_full_snapshots_at_each_transition(self) -> None:
         first = {"id": 1, "subject": "first", "status": "in_progress", "anchor": "make check"}
         second = {**first, "id": 2, "anchor": "pytest -q"}

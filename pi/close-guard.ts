@@ -10,9 +10,10 @@
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { absolute, anchorLine, binding, bound, callAnchor, changeScopes, childOwned, closing, commandsOf, evidenceRows, handedOver, isProse, isReport, judge, type LedgerTask, loopSkill,
-	NOTICE_TYPE, repoRoot, type Run, squeeze, todoAnchor, toolPath, type Verdict, waits } from "./support/close-guard-rules.ts";
+	NOTICE_TYPE, type Run, squeeze, type Verdict, waits } from "./support/close-guard-rules.ts";
 import { type Entry, type Part, partsOf, textOf } from "./support/branch-entries.ts";
-import { checkpoint, journal } from "./support/todo-journal.ts";
+import { anchorCache, branchReader } from "./support/guard-replay.ts";
+import { journal } from "./support/todo-journal.ts";
 import { judgeBound } from "./support/ledger-phase.ts";
 
 export { NOTICE_TYPE };
@@ -22,10 +23,9 @@ type Change = { seq: number; id: string; code: boolean; named: boolean; path: st
 /** A scope's changes, whether a notice covers its current stretch (until a passing run, or its todo's entry changes), and whether a train holds its todo. */
 type Scope = { task?: number; changes: Change[]; covered: boolean; handed?: boolean };
 
-/** Reads the branch in order and judges each scope that holds a change of this session. */
-export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoRoot(cwd)): Verdict[] {
-	const replay = journal(), ledger = branch.some(checkpoint), bins = toolPath(root), anchors = new Map<string, ReturnType<typeof todoAnchor>>();
-	const ownOf = (t: LedgerTask) => { const k = JSON.stringify([t.anchor, t.metadata?.anchor, t.metadata?.sb?.spec?.check?.run, t.check]); if (!anchors.has(k)) anchors.set(k, todoAnchor(t, bins)); return anchors.get(k); };
+/** Accumulate branch facts; each settle judges them again against the current time and ledger. */
+function start(cwd: string, root: string, ledger: boolean) {
+	const replay = journal(), { ownOf, reusable } = anchorCache(root);
 	const calls = new Map<string, Part>(), monitors = new Map<string, string>();
 	const runs: Run[] = [], rows: Run[] = [], scopes = new Map<string, Scope>(), reminded = new Set<string>();
 	let tasks: LedgerTask[] = [], anchor: string[] | undefined, briefed = false, lastClose = -1, started = false, importing = false;
@@ -48,7 +48,7 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 			if (row ? counts(s, run) : own?.prose ? run.command.includes(own.text) : (own ? own.commands : anchor ?? []).some(c => run.command.includes(c))) s.covered = false;
 		}
 	};
-	branch.forEach((entry, seq) => {
+	const visit = (entry: Entry, seq: number) => {
 		const d = entry.details;
 		if (entry.customType === NOTICE_TYPE && d?.evidenceKey) reminded.add(d.evidenceKey);
 		if (entry.type === "custom_message" && entry.customType === NOTICE_TYPE && typeof d?.change === "string") {
@@ -118,11 +118,8 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 				if (id) monitors.set(id, squeeze(args.command));
 			} else if (part.name === "todo" && ok && args) for (const row of evidenceRows(args, seq)) rows.push(row), passed(row, true);
 		}
-	});
-	const doing = tasks.filter(t => t?.status === "in_progress");
-	// Without the loop started, the session's changes owe no anchor; a todo's are judged as before.
-	if (!started && anchor === undefined) scopes.delete("session");
-	return [...scopes].filter(([, s]) => !s.handed).map(([key, s]) => {
+	};
+	const verdict = ([key, s]: [string, Scope], doing: LedgerTask[]) => {
 		const task = taskOf(s);
 		const last = s.changes.findLast(c => c.code) ?? s.changes.at(-1)!;
 		const own = task && ownOf(task), prose = !!own?.prose, verdicts = own?.verdicts, commands = own ? own.commands : anchor;
@@ -139,17 +136,31 @@ export function read(branch: readonly Entry[], cwd = process.cwd(), root = repoR
 			&& Math.min(...runIds) > (mine.at(-1)?.seq ?? -1) && !reminded.has(handoffKey) ? handoffKey : undefined;
 		return { key, task: task?.id, uid: task?.uid, bind: task && binding(task), paths: [...new Set(s.changes.map(c => c.path))], change: last.id, seq: last.seq, anchor: commands, prose,
 			verdicts, missing, red, quiet, handoff };
-	});
+	};
+	const verdicts = () => {
+		const doing = tasks.filter(t => t?.status === "in_progress");
+		// Keep early edits: a later anchor can make the session's changes due.
+		return [...scopes].filter(([key, s]) => !s.handed && (key !== "session" || started || anchor !== undefined)).map(pair => verdict(pair, doing));
+	};
+	return { visit, verdicts, reusable };
+}
+
+/** One independent, full replay. */
+export function read(branch: readonly Entry[], cwd = process.cwd(), root?: string): Verdict[] {
+	return branchReader(start)(branch, cwd, undefined, root);
 }
 
 export default function closeGuard(pi: ExtensionAPI) {
+	const settle = branchReader(start);
 	pi.on("agent_before_settle", (event, ctx) => {
 		const close = (judged: Verdict[]) => {
 			const entry = closing(judged, pi.getAllTools().some(t => t.name === "todo" && t.parameters.properties?.evidence));
 			return entry ? { entries: [...event.entries, entry] } : undefined;
 		};
 		// A bound check is the ledger's to judge, so the settle waits on its answer, at most six seconds; otherwise it is synchronous.
-		const judged = judgeBound(read(ctx.sessionManager.getBranch() as Entry[], ctx.cwd), pi.events, () => ctx.sessionManager.getSessionId());
+		const session = ctx.sessionManager.getSessionId?.();
+		const verdicts = settle(ctx.sessionManager.getBranch() as Entry[], ctx.cwd, session);
+		const judged = judgeBound(verdicts, pi.events, () => session);
 		return Array.isArray(judged) ? close(judged) : judged.then(close);
 	});
 }

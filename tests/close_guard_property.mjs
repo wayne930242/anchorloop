@@ -15,6 +15,7 @@
 // line per session. Sessions with no todo and no report write give 3.6.0's lines exactly. Every session starts the loop by reading an
 // anchorloop SKILL.md first: before that, the new guard judges no change outside a todo, which 3.6.0 always did.
 //
+// Every incremental settle must also match a fresh replay of that exact branch, including its notices.
 // Usage: node tests/close_guard_property.mjs <new guard> <3.6.0 guard> <cwd> <sequences> <first seed>; prints a JSON summary.
 const [newPath, oldPath, cwd, count, first] = process.argv.slice(2);
 const load = async (path) => {
@@ -22,7 +23,7 @@ const load = async (path) => {
 	(await import(path)).default({ on: (event, fn) => (handlers[event] = fn), getAllTools: () => [{ name: "todo", parameters: { properties: { evidence: {} } } }] });
 	return (branch) => handlers.agent_before_settle({ entries: [] }, { cwd, sessionManager: { getBranch: () => branch } })?.entries.at(-1);
 };
-const [guardNew, guardOld] = [await load(newPath), await load(oldPath)];
+const [guardNew, guardOld, guardFull] = [await load(newPath), await load(oldPath), await load(newPath)];
 
 function rng(seed) {
 	let a = seed >>> 0;
@@ -110,6 +111,9 @@ function check(seed, stats) {
 		}
 		if (!event.settle) continue;
 		const [lineNew, lineOld] = [guardNew(branchNew), guardOld(branchOld)];
+		// Give the full reader a fresh leaf object each time, so the next branch cannot extend its cursor.
+		const full = guardFull([...branchNew.slice(0, -1), { ...branchNew.at(-1) }]);
+		if (JSON.stringify(lineNew) !== JSON.stringify(full)) failures.push({ seed, time, incremental: lineNew, full });
 		time++;
 		if (lineNew) branchNew.push(lineNew), stats.newLines++, named.push({ time, scopes: lineNew.details?.scopes ?? [] });
 		if (lineOld) branchOld.push(lineOld), stats.oldLines++;
