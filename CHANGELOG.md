@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.25.1
+
+The check at the end of a turn reads only what is new in the conversation, so long sessions use much less processor time.
+
+每一輪結束時的檢查只讀對話裡新增的部分，長對話因此少用很多處理器時間。
+
 ## 3.25.0
 
 Agents now keep a taste log: the looks, wording and other design choices the person did not specify, each with its reason and the alternatives weighed.
