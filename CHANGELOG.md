@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.26.0
 
 - The `SKILL.md` check reports a description over 300 characters, in the session that writes it and in `validate_all.py`; `coding` and `coordinating` now fit.
 - `validate_all.py` checks the skills of a checkout below a hidden folder, such as `~/.herdr/worktrees`, which it passed over without a word.
