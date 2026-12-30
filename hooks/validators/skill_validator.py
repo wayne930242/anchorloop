@@ -59,6 +59,8 @@ def check_skill_md(path: Path) -> list[str]:
             desc = fields["description"]
             if "use when" not in desc.lower():
                 warnings.append("description should specify trigger criteria (include 'Use when...')")
+            # As the reader sees it: no block marker line, no escaping backslash.
+            desc = re.sub(r"\A[|>][-+0-9]*\n", "", desc).replace('\\"', '"')
             if len(desc) > SKILL_MAX_DESCRIPTION:
                 warnings.append(
                     f"description has {len(desc)} characters (over {SKILL_MAX_DESCRIPTION}): every session carries it, so keep the situations that send a run here and move the rest into the body"

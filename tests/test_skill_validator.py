@@ -234,3 +234,10 @@ def test_description_limit_and_a_checkout_below_a_hidden_folder(tmp_path):
     assert run.returncode == 1, run.stdout
     assert "[skills/long/SKILL.md]" in run.stdout and "description has 301 characters (over 300)" in run.stdout
     assert "skills/fits" not in run.stdout
+
+
+def test_description_length_is_counted_as_read(tmp_path):
+    for text, over in ((f">-\n  Use when {'x' * 291}", False), (f"|\n  Use when {'x' * 292}", True), ('"Use when ' + '\\"a' * 145 + '"', False)):
+        path = tmp_path / "SKILL.md"
+        path.write_text(f"---\nname: x\ndescription: {text}\n---\nBody.\n", encoding="utf-8")
+        assert any("characters (over" in w for w in check_skill_md(path)) is over, text

@@ -1,6 +1,6 @@
 ---
 name: coding
-description: Use when changing code or its tests, such as fixing a bug, adding or changing behavior, refactoring, improving performance, or prototyping a design question, when deciding what to test or trimming a slow test suite, and when designing or checking a status lifecycle, state machine, or workflow.
+description: Use when changing code or its tests, such as fixing a bug, changing behavior, refactoring, improving performance, or prototyping a design question, when deciding what to test or trimming a slow or brittle test suite, and when designing or checking a status lifecycle, state machine, or workflow.
 ---
 
 # Coding

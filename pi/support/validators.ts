@@ -207,7 +207,8 @@ function checkSkillMd(path: string): string[] {
 		} else {
 			const description = fields.get("description")!;
 			if (!description.toLowerCase().includes("use when")) warnings.push("description should specify trigger criteria (include 'Use when...')");
-			const length = [...description].length;
+			// As the reader sees it: no block marker line, no escaping backslash.
+			const length = [...description.replace(/^[|>][-+0-9]*\n/, "").replaceAll('\\"', '"')].length;
 			if (length > SKILL_MAX_DESCRIPTION) {
 				warnings.push(`description has ${length} characters (over ${SKILL_MAX_DESCRIPTION}): every session carries it, so keep the situations that send a run here and move the rest into the body`);
 			}
