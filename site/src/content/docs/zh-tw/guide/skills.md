@@ -20,7 +20,7 @@ anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
 ├─ writing          draft · tighten · comments · pr-description
 ├─ visual-designing compare · refine · motion（+ canvases、量測腳本）
 └─ solid-loop       apply-friction · author-skill · bootstrap · write-guard
-共用                grilling · domain-modeling · human-feedback (uat) · agent-terse
+共用                grilling · domain-modeling · human-feedback (uat · uat-like-human) · agent-terse
 ```
 
 這棵樹列出有哪些入口 skill，以及各自擁有的 playbook。入口 skill 也會在固定的地方互相呼叫，或呼叫共用 skill：
@@ -117,7 +117,7 @@ Playbook 示範如何在暫用副本加上 `quoted` 的反例再跑一次：`rea
 
 - `grilling` 處理使用者要做的決定：分輪提出編號問題，每題附建議答案。
 - `domain-modeling` 對齊使用者的用語、專案的詞彙表與程式碼，並記錄術語和 ADR。
-- `human-feedback` 把人對成品的反應變成有證據的根因，也跑 UAT：由人複查 e2e 流程的擷圖。
+- `human-feedback` 把人對成品的反應變成有證據的根因，也跑 UAT：agent 先帶著一般人的意圖實際使用，並檢查改到的畫面，P0 和 P1 都修完才開複查頁給人看。
 - `agent-terse` 處理只給 agent 讀的文字：任務 brief、回報、agent 之間的訊息。
 
 ## 生命週期 playbook

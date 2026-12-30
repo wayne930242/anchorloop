@@ -20,7 +20,7 @@ anchorloop            loop card · playbooks: autonomous-run, pause, pickup
 ├─ writing          draft · tighten · comments · pr-description
 ├─ visual-designing compare · refine · motion  (+ canvases, measure script)
 └─ solid-loop       apply-friction · author-skill · bootstrap · write-guard
-shared              grilling · domain-modeling · human-feedback (uat) · agent-terse
+shared              grilling · domain-modeling · human-feedback (uat · uat-like-human) · agent-terse
 ```
 
 The tree shows which entry skills exist and the playbooks each owns. Entry skills also call each other and the shared skills at fixed points:
@@ -117,7 +117,7 @@ Entry skills call these when a task needs them:
 
 - `grilling` resolves decisions the user owns, in rounds of numbered questions with a recommended answer each.
 - `domain-modeling` reconciles the user's language, the project's glossary, and the code, and records terms and ADRs.
-- `human-feedback` turns a person's reaction to working output into an evidence-backed root cause, and runs UAT: a person checks the screenshots of an e2e flow.
+- `human-feedback` turns a person's reaction to working output into an evidence-backed root cause, and runs UAT: agents try the product with an ordinary person's intent and check the changed screens, and the page reaches the person once their P0 and P1 findings are fixed.
 - `agent-terse` governs text only agents read: briefs, reports, and agent messages.
 
 ## Lifecycle playbooks

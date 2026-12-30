@@ -36,7 +36,7 @@ anchorloop            loop card · playbooks: autonomous-run, pause, pickup
 ├─ writing          draft · tighten · comments · pr-description
 ├─ visual-designing compare · refine · motion  (+ canvases, measure script)
 └─ solid-loop       apply-friction · author-skill · bootstrap · write-guard
-shared              grilling · domain-modeling · human-feedback (uat) · agent-terse
+shared              grilling · domain-modeling · human-feedback (uat · uat-like-human) · agent-terse
 ```
 
 ## Extensions
