@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.27.0
+
+Acceptance testing now starts with agents that use the product as an ordinary person would, each with one everyday intent, and grade what they hit as UX P0, P1 or P2.
+Their P0 and P1 findings are fixed before the acceptance page opens; a design question the agents cannot settle comes to you with both reasons.
+You can also ask how usable a product is with no change to accept: "try it like a real person".
+
+驗收前，代理會先帶著一般人的日常目的實際使用產品，把遇到的問題分成 UX P0、P1、P2。
+P0 和 P1 都修完才開驗收頁；代理之間無法決定的設計問題，會附上兩邊的理由問你。
+沒有要驗收的改動時，也可以直接請代理「像人一樣用用看」，看產品好不好用。
+
 ## 3.26.0
 
 - The `SKILL.md` check reports a description over 300 characters, in the session that writes it and in `validate_all.py`; `coding` and `coordinating` now fit.
