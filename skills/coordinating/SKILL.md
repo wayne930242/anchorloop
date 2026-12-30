@@ -1,6 +1,6 @@
 ---
 name: coordinating
-description: Use when you hand work out to subagents or workers rather than doing it yourself, or it splits into several loops, such as acting as a main or coordinator agent, planning tasks for workers, choosing what runs in parallel or in order, writing briefs, joining and accepting children's results, or taking work the user adds mid-plan.
+description: Use when you hand work out to subagents or workers instead of doing it yourself, or it splits into several loops, such as acting as a main or coordinator agent, planning tasks, choosing what runs in parallel, writing briefs, accepting children's results, or taking work the user adds mid-plan.
 metadata:
   coordination-contract: "1"
 ---

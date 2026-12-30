@@ -17,7 +17,7 @@ def scan_workspace(root: Path) -> dict[str, list[str]]:
     # 1. Scan SKILL.md files
     for skill_file in root.rglob("SKILL.md"):
         # Ignore virtual environments or hidden dirs
-        if any(part.startswith(".") or part in ("venv", ".venv", "__pycache__") for part in skill_file.parts):
+        if any(part.startswith(".") or part in ("venv", ".venv", "__pycache__") for part in skill_file.relative_to(root).parts):
             continue
         warnings = check_skill_md(skill_file)
         if warnings:
@@ -57,7 +57,7 @@ def scan_advisories(root: Path) -> dict[str, list[str]]:
     """Collect red-line advisories for SKILL.md files; they never affect the exit code."""
     results: dict[str, list[str]] = {}
     for skill_file in root.rglob("SKILL.md"):
-        if any(part.startswith(".") or part in ("venv", ".venv", "__pycache__") for part in skill_file.parts):
+        if any(part.startswith(".") or part in ("venv", ".venv", "__pycache__") for part in skill_file.relative_to(root).parts):
             continue
         advisories = check_skill_advisories(skill_file)
         if advisories:

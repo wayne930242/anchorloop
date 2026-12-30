@@ -12,6 +12,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 
 const SKILL_ALLOWED_FIELDS = new Set(["name", "description", "metadata"]);
 const SKILL_MAX_RECOMMENDED_LINES = 300;
+const SKILL_MAX_DESCRIPTION = 300;
 
 const DEFENSIVE_PATTERNS = [
 	"never under any circumstances",
@@ -203,8 +204,13 @@ function checkSkillMd(path: string): string[] {
 
 		if (!fields.has("description") || !fields.get("description")!.trim()) {
 			warnings.push("missing required frontmatter field: 'description'");
-		} else if (!fields.get("description")!.toLowerCase().includes("use when")) {
-			warnings.push("description should specify trigger criteria (include 'Use when...')");
+		} else {
+			const description = fields.get("description")!;
+			if (!description.toLowerCase().includes("use when")) warnings.push("description should specify trigger criteria (include 'Use when...')");
+			const length = [...description].length;
+			if (length > SKILL_MAX_DESCRIPTION) {
+				warnings.push(`description has ${length} characters (over ${SKILL_MAX_DESCRIPTION}): every session carries it, so keep the situations that send a run here and move the rest into the body`);
+			}
 		}
 	}
 

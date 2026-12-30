@@ -35,6 +35,7 @@ FIXTURES: dict[str, str | bytes] = {
     "skill-extra/SKILL.md": "---\nname: x\nextra: 1\nauthor: me\ndescription: does things\n---\nbody\n",
     "skill-metadata/SKILL.md": "---\nname: m\ndescription: Use when m.\nmetadata:\n  merge-train-contract: \"1\"\n---\nbody\n",
     "skill-yaml/SKILL.md": "---\nname: x\ndescription: Use when a: b is true\n---\nbody\n",
+    "skill-long-description/SKILL.md": f"---\nname: x\ndescription: Use when {'資' * 300}.\n---\nbody\n",
     "skill-noname/SKILL.md": "---\ndescription: Use when x.\n---\nbody\n",
     "skill-emphasis/SKILL.md": SKILL_OK.format(
         name="e", body="NEVER edit the lockfile.\nMUST keep it because the reason is here.\nNEVER again.\nALWAYS go.\nNEVER mind."

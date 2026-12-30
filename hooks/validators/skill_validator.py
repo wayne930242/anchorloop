@@ -13,6 +13,7 @@ from .constants import (
     RED_LINE_MARKERS,
     RED_LINE_MIN_BUDGET,
     SKILL_ALLOWED_FIELDS,
+    SKILL_MAX_DESCRIPTION,
     SKILL_MAX_RECOMMENDED_LINES,
 )
 from .utils import (
@@ -58,6 +59,10 @@ def check_skill_md(path: Path) -> list[str]:
             desc = fields["description"]
             if "use when" not in desc.lower():
                 warnings.append("description should specify trigger criteria (include 'Use when...')")
+            if len(desc) > SKILL_MAX_DESCRIPTION:
+                warnings.append(
+                    f"description has {len(desc)} characters (over {SKILL_MAX_DESCRIPTION}): every session carries it, so keep the situations that send a run here and move the rest into the body"
+                )
 
     # 2. Compactness check (streamlined skills)
     if len(lines) > SKILL_MAX_RECOMMENDED_LINES:

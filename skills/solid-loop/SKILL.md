@@ -19,14 +19,14 @@ Prefer architecture that removes the wrong path, scripts for repeated determinis
 
 ## Hold the Size
 
-Pair each added sentence with a merge or deletion in the same file, so it ends no longer than it began. A repeated fact keeps one authoritative statement; the rest become pointers or go. Keep each `SKILL.md` under 300 lines by moving reference into `references/` or a playbook.
+Pair each added sentence with a merge or deletion in the same file, so it ends no longer than it began. A repeated fact keeps one authoritative statement; the rest become pointers or go. Keep each `SKILL.md` under 300 lines: move reference into `references/` or a playbook.
 
 ## Craft Levers
 
 - **No-op test**: read each sentence alone and delete the ones that do not change behavior relative to the model's default.
 - **Information hierarchy**: ordered actions are steps, co-located rules are reference, templates and deep catalogs sit behind explicit pointers.
 - **Leading words**: anchor behavior with compact pretrained concepts (*tight*, *red*, *tracer*) instead of spelled-out explanations.
-- **Description as hook**: write the situation, in the user's own words, that should send a run here, assertively, because models under-trigger.
+- **Description as hook**: write the situation, in the user's own words, that should send a run here, assertively, because models under-trigger; at most 300 characters, since every session carries it.
 - **Completion criteria**: make each checkable, and demanding enough to drive thorough legwork.
 - **Explain why, steer positively**: state the target with its consequence, because a prohibition names the unwanted pattern; keep a negation, capital or absolute only as a red line an observed failure earned, stated once.
 - **Pin derived copies**: record the upstream path and revision beside the credit of anything derived from another source.

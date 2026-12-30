@@ -1,5 +1,7 @@
 """Unit tests for SKILL.md validator."""
 
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -219,3 +221,16 @@ You must never under any circumstances modify code without permission.
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_description_limit_and_a_checkout_below_a_hidden_folder(tmp_path):
+    root = tmp_path / ".hidden" / "checkout"
+    for name, size in (("fits", 291), ("long", 292)):
+        folder = root / "skills" / name
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_text(f"---\nname: {name}\ndescription: Use when {'x' * size}\n---\nBody.\n", encoding="utf-8")
+    script = Path(__file__).parent.parent / "hooks/validate_all.py"
+    run = subprocess.run([sys.executable, str(script), str(root)], capture_output=True, text=True)
+    assert run.returncode == 1, run.stdout
+    assert "[skills/long/SKILL.md]" in run.stdout and "description has 301 characters (over 300)" in run.stdout
+    assert "skills/fits" not in run.stdout

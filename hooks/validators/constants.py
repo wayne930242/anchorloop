@@ -6,6 +6,9 @@ SKILL_ALLOWED_FIELDS = frozenset({"name", "description", "metadata"})
 # Maximum recommended lines for a self-contained SKILL.md before progressive disclosure (official standard: 300 lines)
 SKILL_MAX_RECOMMENDED_LINES = 300
 
+# Every session carries every skill's description, so each one stays short enough to scan
+SKILL_MAX_DESCRIPTION = 300
+
 # Defensive phrasing patterns to discourage (encourage stating expected behavior directly)
 DEFENSIVE_PATTERNS = [
     r"never under any circumstances",
