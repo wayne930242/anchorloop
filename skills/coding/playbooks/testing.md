@@ -23,7 +23,7 @@
 ## Run
 
 5. **Hold up only what cannot be taken back.** Fast iteration is safe because each release is small and quickly undone. How far a fault would spread and whether it can be reversed decide what a change waits for; the size of the diff does not. What a rollback or a switch undoes ships after the gates in step 6. What nothing undoes, such as a dropped column, a payment, or a message to customers, is split first: ship the code that stops using the column, and drop it in a later release. What cannot be split is proven once before the deploy, on a copy of the data or a test account, whatever the version number.
-   Aim for under ten minutes of tests between a finished change and its merge or deploy. Above that, ship this release and propose a separate task to run them in parallel or trim them by step 10; putting more changes into one release makes each fault harder to find and undo.
+   Aim for under ten minutes of tests between a finished change and its merge or deploy. Above that, ship this release and propose a separate task to run them in parallel or trim them by step 10. Small fixes that are ready or minutes away go out together; a large change goes out alone, so that a fault is easy to find and undo.
 6. **Match the run to the moment.** A result still holds while nothing it depends on has changed; reuse it.
 
    | When | What runs | A failure stops |

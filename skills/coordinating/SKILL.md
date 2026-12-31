@@ -19,7 +19,7 @@ Read [seams](references/seams.md) first. Use each binding, else its default: "th
 
 Take the first that fits, and name it in the plan:
 
-- **single-loop**: one bounded task, for you or one child, with its anchor. Small tasks open in one repository at the same time share one review, one gate run on their joined tree, at most one PR, and one release.
+- **single-loop**: one bounded task, for you or one child, with its anchor. Small tasks of one repository that are open or next in line share one review, one gate run on their joined tree, at most one PR, and one release.
 - **fan-out/fan-in**: independent branches run in children, and one checkpoint joins their results. For explicit per-finding checks, see [progressive verification](playbooks/verification.md).
 - **orchestrator-worker**: several children, each owning one app's or area's task end to end, with dependency edges between tasks.
 
