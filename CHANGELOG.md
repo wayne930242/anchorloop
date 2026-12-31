@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.27.3
 
 Small tasks of one repository that are open or next in line now share one review, one run of the project's full checks, at most one PR, and one release.
 A CI run that a push or a PR starts counts as that run, so a small change no longer opens a PR of its own just to be tested again.
