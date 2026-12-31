@@ -10,8 +10,8 @@ Turn a person's reaction to working output into an evidence-backed root cause an
 ## 1. Enter
 
 - **Detected:** a person reacts to working code, design, or documentation. Invoke on the reaction itself, before answering it.
-- **Invited:** verification covers UI or a human-use scenario and the user accepted a feedback pass. When screenshots can show the result, run [uat](playbooks/uat.md), which clears its own findings before the person looks; otherwise name the real interface and the flows to operate, then collect what the person observed.
-- **Tried out:** you are asked how usable a product is, with no change to accept. Run one round of [uat](playbooks/uat.md) steps 1 to 3 without fixing, on the product's main intents and the screens they pass through, report the findings, then clean up as step 6 says; an agent briefed with one intent runs [uat-like-human](playbooks/uat-like-human.md) alone.
+- **Invited:** verification covers UI or a human-use scenario and the user accepted a feedback pass. When screenshots can show the result, run [uat](playbooks/uat.md), which checks the screens, tries a complex new design as a person would, and clears its own findings before the person looks; otherwise name the real interface and the flows to operate, then collect what the person observed.
+- **Tried out:** you are asked how usable a product is, with no change to accept. Run one round of [uat](playbooks/uat.md) steps 1 to 3 without fixing, on the product's main intent, or those the person names, and the screens they pass through, report the findings, then clean up as step 6 says; an agent briefed with one intent runs [uat-like-human](playbooks/uat-like-human.md) alone.
 
 Route a new screen or changed layout to `visual-designing` first. Use `coding`'s bug-fix playbook for a reproducible failure and its feature playbook for other new behavior. A reaction with no identifiable target may be venting; ask whether the user wants it investigated.
 
