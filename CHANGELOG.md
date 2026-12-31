@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.27.1
+
+The acceptance page shows only the final screens, without the rounds of fixes before it, and the check of the screens covers the phone layout again.
+An agent trying the product stops where a person would give up, and reports only what got in the way of its purpose.
+
+驗收頁只放最後的畫面，不再列出之前修改的過程；檢查畫面時也恢復看手機版。
+實際使用產品的代理，會在一般人放棄的地方停下來，也只回報妨礙它達成目的的問題。
+
 ## 3.27.0
 
 Acceptance testing now starts with agents that use the product as an ordinary person would, each with one everyday intent, and grade what they hit as UX P0, P1 or P2.
