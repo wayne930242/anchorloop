@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Small tasks open in one repository at the same time now share one review, one run of the project's full checks, one PR and one release.
+A CI run that a push or a PR starts counts as that run, so a small change no longer opens a PR of its own just to be tested again.
+
+同一個專案同時進行的小工作，現在共用一次審查、一次完整檢查、一個 PR 和一次發佈。
+推送或開 PR 時自動跑的檢查就算那一次，小改動不再為了多測一遍而各開一個 PR。
+
 ## 3.27.2
 
 UAT now checks only the changed screens by default, which costs far less.

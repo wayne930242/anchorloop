@@ -19,7 +19,7 @@ Read [seams](references/seams.md) first. Use each binding, else its default: "th
 
 Take the first that fits, and name it in the plan:
 
-- **single-loop**: one bounded task, for you or one child. The plan is that task with its anchor, plus any review and merge checkpoints it needs.
+- **single-loop**: one bounded task, for you or one child, with its anchor. Small tasks open in one repository at the same time share one review, one gate run on their joined tree, one PR and one release.
 - **fan-out/fan-in**: independent branches run in children, and one checkpoint joins their results. For explicit per-finding checks, see [progressive verification](playbooks/verification.md).
 - **orchestrator-worker**: several children, each owning one app's or area's task end to end, with dependency edges between tasks.
 
@@ -37,7 +37,7 @@ One task per unit of work, written before its child starts:
 - **Detail**: the app, a parallel writer's isolated checkout, and the exact path of any artifact a dependent reads.
 - **Wait**: a task waiting on a person or a time names it in the plan, and a scheduled check of yours ends the wait, so no stale notice wakes you.
 
-The command anchor is the smallest red-first test, UI checks included, with the project's fast tree-wide checks (`coding`'s Anchor); the project's gates and builds run once, at the release or train checkpoint, with the large tests only for a minor or major release.
+The command anchor is the smallest red-first test, UI checks included, with the project's fast tree-wide checks (`coding`'s Anchor); the project's gates and builds run once, at the release or train checkpoint. A CI run that a push or PR starts is a gate run.
 
 ## 3. Place checkpoints
 
