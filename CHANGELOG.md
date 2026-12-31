@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.27.2
+
+UAT now checks only the changed screens by default, which costs far less.
+An agent tries the product like an ordinary person only when the change is a complex new design or you ask for it, and with one purpose instead of up to three.
+The check of the screens also makes the most likely slip on each changed form, to see whether the message helps.
+
+UAT 預設只檢查改到的畫面，用量少很多。
+只有複雜的新設計，或你要求時，才會由代理像一般人一樣實際使用，而且只測一個目的，不再是一到三個。
+檢查畫面時，也會在每張改到的表單先犯一次最常見的錯，看看訊息有沒有幫助。
+
 ## 3.27.1
 
 The acceptance page shows only the final screens, without the rounds of fixes before it, and the check of the screens covers the phone layout again.
