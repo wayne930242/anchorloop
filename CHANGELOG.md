@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+When you complain or ask why something went wrong, the agent now looks for the cause first, its own work included, and answers with the cause and the evidence instead of an apology.
+
+你抱怨或問「為什麼會這樣」時，代理現在會先查原因，也查自己做過的事，回答的是原因和證據，不是道歉。
+
 ## 3.27.3
 
 Small tasks of one repository that are open or next in line now share one review, one run of the project's full checks, at most one PR, and one release.
