@@ -18,11 +18,13 @@ there is none.
 3. Stress-test relationships and boundaries with concrete edge-case scenarios.
 4. Check asserted behavior against code. Let the user decide when current code
    and intended domain truth disagree.
-5. Record a confirmed term immediately in `CONTEXT.md`, using
-   [CONTEXT-FORMAT.md](CONTEXT-FORMAT.md). Keep the glossary
-   free of implementation detail.
-6. Offer an ADR only when it meets the criteria in
-   [ADR-FORMAT.md](ADR-FORMAT.md).
+5. Record a confirmed term at once in `CONTEXT.md`: `**Invoice**:` with one or
+   two sentences on what it is, then `_Avoid_:` with the words it replaces. Only
+   terms of this context, free of implementation detail. With several contexts,
+   `CONTEXT-MAP.md` lists each `CONTEXT.md`, what it owns, and how they relate.
+6. Offer an ADR (`docs/adr/0001-slug.md`: a title, then one to three sentences
+   with the context, the decision and why) only for a decision that is hard to
+   reverse, surprising without context, and the result of a real trade-off.
 
 ## Carry the model into code
 

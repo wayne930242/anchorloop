@@ -17,9 +17,9 @@ anchorloop            loop card · playbooks: autonomous-run, findings, pause, p
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams, optional verification)
 ├─ integrating      receive-car · train · urgent-car  (+ seams)
 ├─ deploying        deploy · rollback
-├─ writing          draft · tighten · comments · pr-description
+├─ writing          draft · tighten · comments
 ├─ visual-designing compare · refine · motion  (+ canvases, measure script)
-└─ solid-loop       apply-friction · author-skill · bootstrap · write-guard
+└─ solid-loop       apply-friction · author-skill · write-guard
 shared              grilling · domain-modeling · human-feedback (uat · uat-like-human) · agent-terse
 ```
 
@@ -56,12 +56,12 @@ A playbook has an ownership line, numbered steps, and a `Reply:` line that sets 
 | `investigating` | The exact question and its completion boundary: answered, or the missing evidence named precisely. | `research`, `diagnose` |
 | `inspecting` | Every scoped item has a verdict and its evidence. | `diff-review`, `qa-release` |
 | `answering` | Every material claim carries its source and evidence grade. | `explain`, `compare` |
-| `writing` | A reader without the conversation's context: a fresh subagent can say what the text asks of its reader. | `draft`, `tighten`, `comments`, `pr-description` |
+| `writing` | A reader without the conversation's context: a fresh subagent can say what the text asks of its reader. | `draft`, `tighten`, `comments` |
 | `visual-designing` | The person's `visual` pass on rendered frames. The build starts from the accepted frames' path. | `compare`, `refine`, `motion` |
 | `coordinating` | The plan closed: every task complete on its promised outcome or reported blocked or dropped, every checkpoint's anchor passing on the tree it accepted, and every child accounted for as done, replaced, or dropped. | `verification` (optional); six seams a host binds |
 | `integrating` | Passing full gates and a review with no P0 or P1 cover the merged head, including any results retained by a [`same` re-cut](/anchorloop/guide/merge-train/). Each car's approval is quoted. | `receive-car`, `train`, `urgent-car` |
 | `deploying` | Each target runs the version that was shipped, read from the target, with its approval quoted. | `deploy`, `rollback` |
-| `solid-loop` | The validator is clean and every edited section passes the no-op test. | `apply-friction`, `author-skill`, `bootstrap`, `write-guard` |
+| `solid-loop` | The validator is clean and every edited section passes the no-op test. | `apply-friction`, `author-skill`, `write-guard` |
 
 <details>
 <summary>`coding`: premises for reviewed changes, and Mini SDD when a spec comes first</summary>

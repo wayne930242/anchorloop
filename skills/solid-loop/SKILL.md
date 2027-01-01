@@ -1,6 +1,6 @@
 ---
 name: solid-loop
-description: Use when creating, editing or auditing agent skills and instructions, applying friction notes, repairing checks or scripts after friction, stopping agents from running a costly or repeated command, or bootstrapping or overhauling an agent system.
+description: Use when creating, editing or auditing agent skills and instructions, applying friction notes, repairing checks or scripts after friction, or stopping agents from running a costly or repeated command.
 ---
 
 # Solid Loop
@@ -35,7 +35,6 @@ Pair each added sentence with a merge or deletion in the same file, so it ends n
 
 - [apply-friction](playbooks/apply-friction.md): instruction, check, script or manual-work friction.
 - [author-skill](playbooks/author-skill.md): creating or editing a skill, playbook, or instruction file directly.
-- [bootstrap](playbooks/bootstrap.md): building or overhauling a project's agent system from investigation runs.
 - [write-guard](playbooks/write-guard.md): refusing a costly, repeated or bypassing command in one project.
 
 ---

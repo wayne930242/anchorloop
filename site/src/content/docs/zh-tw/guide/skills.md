@@ -17,9 +17,9 @@ anchorloop            循環卡 · playbook：autonomous-run、findings、pause�
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams、選用的逐項查證）
 ├─ integrating      receive-car · train · urgent-car（+ seams）
 ├─ deploying        deploy · rollback
-├─ writing          draft · tighten · comments · pr-description
+├─ writing          draft · tighten · comments
 ├─ visual-designing compare · refine · motion（+ canvases、量測腳本）
-└─ solid-loop       apply-friction · author-skill · bootstrap · write-guard
+└─ solid-loop       apply-friction · author-skill · write-guard
 共用                grilling · domain-modeling · human-feedback (uat · uat-like-human) · agent-terse
 ```
 
@@ -56,12 +56,12 @@ flowchart LR
 | `investigating` | 精確的問題與它的完成界線：已回答，或精確指出缺少的證據。 | `research`、`diagnose` |
 | `inspecting` | 範圍內每一項都有結論與證據。 | `diff-review`、`qa-release` |
 | `answering` | 每個重要主張都附出處與證據等級。 | `explain`、`compare` |
-| `writing` | 一位沒有對話脈絡的讀者：全新的 subagent 能說出這段文字要讀者做什麼。 | `draft`、`tighten`、`comments`、`pr-description` |
+| `writing` | 一位沒有對話脈絡的讀者：全新的 subagent 能說出這段文字要讀者做什麼。 | `draft`、`tighten`、`comments` |
 | `visual-designing` | 由人查看畫面稿，記下 `visual` 通過與否。通過後，實作者依交接的路徑取得核准稿。 | `compare`、`refine`、`motion` |
 | `coordinating` | 計畫關閉：每項任務都達到承諾的結果，或列為受阻、撤下；每個檢查點的 anchor 都在它接收的程式樹上通過；每個子代理都記明是已完成、已換人，還是已撤下。 | `verification`（選用）；宿主綁定的六個 seam |
 | `integrating` | 合併的提交須有通過的完整關卡和無 P0、P1 的審查，可依[重切判定為 `same` 的規則](/anchorloop/zh-tw/guide/merge-train/)沿用結果。逐節引用核准原話。 | `receive-car`、`train`、`urgent-car` |
 | `deploying` | 每個目標都在跑已發出的版本，從目標讀出，並附核准的引述。 | `deploy`、`rollback` |
-| `solid-loop` | 驗證器乾淨，且每個編輯過的段落都通過 no-op 測試。 | `apply-friction`、`author-skill`、`bootstrap`、`write-guard` |
+| `solid-loop` | 驗證器乾淨，且每個編輯過的段落都通過 no-op 測試。 | `apply-friction`、`author-skill`、`write-guard` |
 
 <details>
 <summary>`coding`：要審查的改動先寫前提，要先寫 spec 時用 Mini SDD</summary>

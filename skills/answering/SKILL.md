@@ -11,10 +11,13 @@ Keep prose brief and state uncertainty where it lives: a prediction or an unobse
 
 Show the shape beside the sentence it supports, with the smallest view that makes the point: a call tree or file tree for structure, pseudocode for logic, `A → B: message` lines for interaction, a table for options against criteria. Give three or more parts as a series where each view adds one part, because one view of all of them reads as reference, not understanding. State a point plainly instead of announcing it (*key insight*, *tricky part*).
 
-## Playbooks
+## Explain
 
-- [explain](playbooks/explain.md): how something works, what changed, or what a result means.
-- [compare](playbooks/compare.md): choosing between alternatives.
+Lead with the one mechanism or outcome the user needs, at the depth their reason for asking calls for (change, review, debug, learn); give a concept new to them one general sentence before this repo's case. For a change or result, start from what the user or the next maintainer will notice, then the cause. When they say they did not follow, restate the last reply shorter, in words a colleague would say aloud, with no new claims.
+
+## Compare
+
+Fix the criteria that decide before scoring any option, score each with evidence, and say plainly when the premise or every option is wrong. Reply with the recommendation and its deciding reason, then the table and what would change the pick.
 
 ---
 

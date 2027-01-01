@@ -14,4 +14,9 @@ Short declarative sentences, written whole: articles and verbs kept, arrows and 
 - [draft](playbooks/draft.md): a new document.
 - [tighten](playbooks/tighten.md): revising or shortening existing text.
 - [comments](playbooks/comments.md): removing or rewriting code comments.
-- [pr-description](playbooks/pr-description.md): a pull or merge request description or a commit body, once opening is authorized.
+
+A pull request description gives the reviewer the reasons the diff lacks: why, in one to three sentences; what it leaves out; what it could break and why that is safe; the anchor command with what it observed, and what stays `unknown`. Link logs and tables. A commit body adds what the subject cannot hold.
+
+---
+
+The pull request description is adapted from [pstack](https://github.com/backnotprop/pstack) by Lauren Tan (MIT License), revision `c742dd6` of [cursor/plugins](https://github.com/cursor/plugins/tree/main/pstack).
