@@ -11,7 +11,7 @@ skill 告訴 agent 怎麼工作：每種任務一個入口 skill，各有 playbo
 
 每個任務都只跑一條規則：先講好檢查，再改，最後拿出通過的結果。
 
-<!-- 圖：skills/anchorloop/SKILL.md 的「The rule」與 pi/close-guard.ts。 -->
+<!-- 圖：skills/anchorloop/SKILL.md 的「The loop」與 pi/close-guard.ts。 -->
 
 ```mermaid
 flowchart TD

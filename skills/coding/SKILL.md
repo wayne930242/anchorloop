@@ -20,6 +20,8 @@ Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md) with one of the
 - Decisions are functions from input to result; the clock, network, disk and randomness are passed in at the edge. When a test would mock your own code, change the shape, not the test.
 - Room for the next change comes from that shape, not from options: name the likeliest one, see that it would touch one place, and leave it unbuilt.
 
+**Keep the tests few and plain.** One test proves one behavior: it goes in through the public entry, reads like the sentence it proves, and fails when that behavior breaks. Extend a test that is there before adding one. A long setup says the shape is wrong, so fix the shape.
+
 Every part the task needs is finished, and validation of untrusted input, error handling that prevents data loss, security and accessibility stay whole.
 
 ## Anchor

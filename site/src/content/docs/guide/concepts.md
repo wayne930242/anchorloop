@@ -11,7 +11,7 @@ Two small extensions catch what is cheap to catch in code: a close without a pas
 
 Every task runs one rule: state the check, change, show it passing.
 
-<!-- Diagram: "The rule" in skills/anchorloop/SKILL.md and pi/close-guard.ts. -->
+<!-- Diagram: "The loop" in skills/anchorloop/SKILL.md and pi/close-guard.ts. -->
 
 ```mermaid
 flowchart TD
