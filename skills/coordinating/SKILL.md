@@ -9,7 +9,7 @@ metadata:
 
 Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md). The anchor is the plan closed: every task complete on its promised outcome or reported blocked or dropped, every checkpoint's anchor passing on the tree it accepted, and every child accounted for as done, replaced, or dropped.
 
-The coordinator owns the work graph and its checkpoints, and each child owns its own loop. It edits only within anchorloop's Delegation, because a coordinator buried in one task stops placing the rest.
+The coordinator owns the work graph and its checkpoints, and each child owns its own loop. It edits only a small fix it holds full context for, because a coordinator buried in one task stops placing the rest.
 
 ## Seams
 
@@ -41,7 +41,7 @@ The command anchor is the smallest red-first test, UI checks included, with the 
 
 ## 3. Place checkpoints
 
-Give each checkpoint that anchorloop's Delegation and Review require its own task, dependent on its contributors, with an anchor that runs on the joined tree. Where the project batches merges into a train, the handoff checkpoint is the car slip: carry the worker's final-head risk declaration and re-declare after review commits ([receive-car](../integrating/playbooks/receive-car.md)).
+Checkpoint where two or more loops join, where anchorloop's Review asks for one, and before an irreversible or outward step (merge, deploy, publish, handoff to another owner); the host or user places the rest. Each is its own task, dependent on its contributors, with an anchor that runs on the joined tree, can fail before the change, and covers the diff since the last green. Reuse contributors' green runs on the accepted tree. Where the project batches merges into a train, the handoff checkpoint is the car slip: carry the worker's final-head risk declaration and re-declare after review commits ([receive-car](../integrating/playbooks/receive-car.md)).
 
 ## 4. Brief and start
 
@@ -66,9 +66,9 @@ Write the brief in English by [agent-terse](../agent-terse/SKILL.md)'s fields, a
 
 As each result arrives:
 
-1. Read the child's log and diff against its base. Close it as anchorloop's Verify says; only the ledger's witnesses of the child's runs count, never its report.
+1. Read the child's log and diff against its base. Close it as anchorloop's Verify says; only the ledger's witnesses of your runs and the child's count, never its report.
 2. Complete the task only on that outcome, then start every task it unblocked, within capacity.
-3. A failed or cancelled child: mark its dependents blocked and escalate what comes next.
+3. Give follow-up work to a fresh child with the original brief and every later directive; resume one only for state it alone holds. A failed or cancelled child: mark its dependents blocked and escalate what comes next.
 4. A child's question: answer within the authorizations you hold, else take it to the approver, and send the answer back through the result route.
 
 ## 6. Take inserted work
@@ -82,4 +82,4 @@ When the user adds work mid-plan:
 
 ## Done
 
-Every task landed or reported blocked, every worktree removed after anchorloop's check, and the plan record cleared.
+Every task landed or reported blocked, every worktree removed once it shows no uncommitted or unmerged work and no process has its cwd there, and the plan record cleared.

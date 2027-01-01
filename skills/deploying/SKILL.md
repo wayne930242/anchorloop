@@ -18,7 +18,7 @@ All seams of [seams](../integrating/references/seams.md) apply with the same def
 ## Rules
 
 - Before an `rsync --delete`, list the runtime files the target holds (`.token-override`, state files, `.env`) and confirm each is excluded, because a delete-sync removes whatever the source does not carry and those files exist only on the target.
-- Have a green run of the project's full gates on the tree being deployed, reusing one that still holds, because an untested deploy ships unknown behavior to a target in use; scheduled tests are not part of it, and large tests only for a minor or major release ([testing](../coding/playbooks/testing.md)). Inside a train, `Full gates` on the merged head is that run.
+- Have a green run of the project's full gates on the tree being deployed, reusing one that still holds, because an untested deploy ships unknown behavior to a target in use; scheduled tests are not part of it, and large tests only for a minor or major release ([test-suite](../coding/playbooks/test-suite.md)). Inside a train, `Full gates` on the merged head is that run.
 - Run Ansible playbooks with `--check` first on production targets and read the planned changes before the real run; any other tool with a dry run takes the same step on a live target.
 - Before a destructive sync, verify the target directory exists and is non-empty, because an empty or missing target is usually a wrong or unmounted path.
 

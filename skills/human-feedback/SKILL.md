@@ -29,4 +29,4 @@ A comment rarely says everything the fix must settle. Keep the [taste log](../vi
 
 ## 4. Hand off
 
-Return the confirmed chain as decision input to `coding` for a source fix, or to `writing` for a document fix. For a preference or convention rather than an isolated bug, place it by `solid-loop`'s Placement. On a repeat per `anchorloop` Findings, raise enforcement via `solid-loop`.
+Return the confirmed chain as decision input to `coding` for a source fix, or to `writing` for a document fix. For a preference or convention rather than an isolated bug, place it by `solid-loop`'s Placement. On a repeat per [findings](../anchorloop/playbooks/findings.md), raise enforcement via `solid-loop`.
