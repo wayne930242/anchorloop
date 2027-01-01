@@ -9,7 +9,10 @@ Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md) with one of the
 
 ## Write the code
 
-**Find its home.** Read the nearest code that already does something like this, with its callers and tests, and extend the module that owns the rule or the data. List every place the change must reach: callers, tests, fixtures, config, exports.
+**Find its home.** Read the nearest code that already does something like this, with its callers and tests, and extend the module that owns the rule or the data. Then find every place the change must reach:
+
+- Search the repository for the name of its nearest sibling, an option, type, route or operator that is already there. Each file that names the sibling (schema, validator, registration, docs, fixture) takes the new one too, or you can say why not.
+- Follow the path from the program's real start to the new code once. What nothing installs or calls still passes its own tests.
 
 **Take the first option that fully works:** leave it out and say so, when nobody asked for it; what this codebase has, used as the code around it does; the standard library or the platform; an installed dependency; the least new code a reader gets at a glance.
 
@@ -34,7 +37,7 @@ When the project has no runnable way to drive the surface, building one (launch 
 
 ## Review
 
-A change the loop sends to review starts from [written premises](references/review-premises.md), set down before the first edit and carried in the reviewer's brief. What a rollback cannot undo (a dropped column, a payment, a message to customers) is split first: [test-suite](playbooks/test-suite.md) step 1.
+A change to authorization or permission data, a migration, a shared contract or security starts from [written premises](references/review-premises.md), set down before the first edit and carried in the reviewer's brief. What a rollback cannot undo (a dropped column, a payment, a message to customers) is split first, or proven once before the deploy when it cannot be: [test-suite](playbooks/test-suite.md) step 1.
 
 ## Spec first
 
