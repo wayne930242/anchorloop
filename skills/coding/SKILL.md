@@ -11,8 +11,9 @@ Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md) with one of the
 
 **Find its home.** Read the nearest code that already does something like this, with its callers and tests, and extend the module that owns the rule or the data. Then find every place the change must reach:
 
-- Search the repository for the name of its nearest sibling, an option, type, route or operator that is already there. Each file that names the sibling (schema, validator, registration, docs, fixture) takes the new one too, or you can say why not.
-- Follow the path from the program's real start to the new code once. What nothing installs or calls still passes its own tests.
+- Changing what exists: its callers, tests, fixtures, config and exports.
+- Adding an option, type, route or operator: take the existing one most like it and search for where it is declared, validated, registered, documented and tested. Add the new one where it needs the same. When the name is a common word, search its quoted or qualified form.
+- Once the code is in, trace it one time from where the program starts, or from a library's public export. Code that nothing installs or calls passes its own tests and does nothing.
 
 **Take the first option that fully works:** leave it out and say so, when nobody asked for it; what this codebase has, used as the code around it does; the standard library or the platform; an installed dependency; the least new code a reader gets at a glance.
 
