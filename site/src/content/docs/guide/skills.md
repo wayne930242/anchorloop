@@ -9,11 +9,11 @@ Every main task type enters through its own skill, picks a playbook, and runs th
 ## The skill tree
 
 ```text
-anchorloop            loop card · playbooks: autonomous-run, pause, pickup
+anchorloop            loop card · playbooks: autonomous-run, findings, pause, pickup
 ├─ answering        explain · compare
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
-├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · property-check  (+ Mini SDD)
+├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · test-suite · property-check  (+ Mini SDD)
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams, optional verification)
 ├─ integrating      receive-car · train · urgent-car  (+ seams)
 ├─ deploying        deploy · rollback
@@ -52,7 +52,7 @@ A playbook has an ownership line, numbered steps, and a `Reply:` line that sets 
 
 | Skill | Anchor | Playbooks |
 | --- | --- | --- |
-| `coding` | The tests that assert the touched files and the project's fast tree-wide checks. Shared code changes also check their callers. | `bug-fix`, `feature`, `refactoring`, `perf`, `prototype`, `registered-flow`, `state-model`, `testing`, `property-check` |
+| `coding` | The tests that assert the touched files and the project's fast tree-wide checks. Shared code changes also check their callers. | `bug-fix`, `feature`, `refactoring`, `perf`, `prototype`, `registered-flow`, `state-model`, `testing`, `test-suite`, `property-check` |
 | `investigating` | The exact question and its completion boundary: answered, or the missing evidence named precisely. | `research`, `diagnose` |
 | `inspecting` | Every scoped item has a verdict and its evidence. | `diff-review`, `qa-release` |
 | `answering` | Every material claim carries its source and evidence grade. | `explain`, `compare` |
@@ -71,33 +71,9 @@ When the user asks for a spec, or a user-owned trade-off blocks the design, `cod
 The `registered-flow` playbook puts a record's status transitions in one registered definition, with a single writer, a chart and tests derived from it, and a check that fails on a write outside it.
 The `state-model` playbook checks a flow whose rules turn on how actors' retries, restarts, or timeouts interleave as a TLA+ model whose bug paths become red tests; `coding` offers it at a design checkpoint and runs it when the user agrees, since it costs two to three times the tokens of the change.
 
-Use `testing` to keep the suite small: one proof per behavior at the lowest layer that catches the fault, only affected tests per change, the gates once per release or train, large tests only for a minor or major release, and no test removed until another is shown to catch its fault. Coverage is neither a target nor a gate. It favors small releases that are quickly undone over longer gates: only what cannot be taken back waits for more proof.
+Use `testing` to write one proof per behavior at the lowest layer that catches the fault, and `test-suite` to keep the whole small: only affected tests per change, the gates once per release or train, large tests only for a minor or major release, and no test removed until another is shown to catch its fault. Coverage is neither a target nor a gate. It favors small releases that are quickly undone over longer gates: only what cannot be taken back waits for more proof.
 
 Use `property-check` to test agreed rules against generated inputs or seeded simulations of the real code.
-
-</details>
-
-<details>
-<summary>`coordinating`: check findings as they arrive</summary>
-
-Every coordinated plan accounts for tasks, children, and checkpoints.
-Choose [progressive verification][verification] when the plan explicitly calls for broad search and an independent attempt to disprove each finding.
-Pin a revision and list every search slice up front, including slices expected to return nothing.
-As findings arrive, assign each distinct claim to a checker outside the finder pool while other searches continue.
-
-In a checkout of the repository, run this from `skills/coordinating`:
-
-```sh
-node scripts/verify.mjs < references/verification.json
-```
-
-Two searches report the same quoted-field bug, so `ready` lists `quoted` once, alongside `empty` for the separate empty-column finding.
-`gaps.sources` still lists `csv-export`.
-The playbook shows how to append a counterexample for `quoted` to a scratch copy and rerun the helper: only `empty` remains ready, and the missing search still appears in `gaps.sources`.
-The helper reads one task snapshot and reports coverage, evidence references, elapsed time, and totals for work, waits, and estimated spend, with missing inputs marked.
-It records no witnessed runs and grants no approval; the joined-tree check, required review, and final gate still apply.
-
-[verification]: https://github.com/wayne930242/anchorloop/blob/master/skills/coordinating/playbooks/verification.md
 
 </details>
 
@@ -127,3 +103,5 @@ Entry skills call these when a task needs them:
 - `autonomous-run`: the user steps away and the run drives to a predicate without them.
 - `pause`: an explicit pause, going offline, a restart, or imminent compaction.
 - `pickup`: resuming or taking over a prior run's work.
+
+Its `findings` playbook handles what a reviewer, a bot, a gate or you report as wrong: reproduce it, fix the cause, and give a fault that came back a check of its own.

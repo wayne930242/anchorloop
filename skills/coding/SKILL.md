@@ -7,9 +7,20 @@ description: Use when changing code or its tests, such as fixing a bug, changing
 
 Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md) with one of the playbooks below. **Before a screen:** for a new screen or a change to a layout, visual direction, or visible flow, require the person's `visual` pass and the accepted frames' path before the first edit; otherwise return to `visual-designing`. Return to the goal line when user intent or observable behavior changes, and name in the reply any behavior the requirement leaves open.
 
-## Smallest change
+## Write the code
 
-List every place the change must reach (callers, tests, fixtures, config, exports), then take the first option that fully works: leave it out and say so, when nobody asked for it; what this codebase has, used as the code around it does; the standard library or the platform; an installed dependency; the least new code a reader gets at a glance. Every part the task needs is finished, and validation of untrusted input, error handling that prevents data loss, security and accessibility stay whole.
+**Find its home.** Read the nearest code that already does something like this, with its callers and tests, and extend the module that owns the rule or the data. List every place the change must reach: callers, tests, fixtures, config, exports.
+
+**Take the first option that fully works:** leave it out and say so, when nobody asked for it; what this codebase has, used as the code around it does; the standard library or the platform; an installed dependency; the least new code a reader gets at a glance.
+
+**Shape what is new so that it is cheap to change and to test:**
+
+- One rule, one place. Where the change would copy a rule, move it to where both callers reach it.
+- A small interface over much behavior: callers pass what they have and learn nothing of order, storage or wire format. A layer whose deletion loses nothing goes.
+- Decisions are functions from input to result; the clock, network, disk and randomness are passed in at the edge. When a test would mock your own code, change the shape, not the test.
+- Room for the next change comes from that shape, not from options: name the likeliest one, see that it would touch one place, and leave it unbuilt.
+
+Every part the task needs is finished, and validation of untrusted input, error handling that prevents data loss, security and accessibility stay whole.
 
 ## Anchor
 
@@ -42,4 +53,4 @@ When the user asks for a spec, or a user-owned trade-off, material ambiguity, or
 
 ---
 
-Smallest change adapted from [Ponytail](https://github.com/DietrichGebert/ponytail) by Dietrich Gebert (MIT License), revision `c018488`.
+"Write the code" adapted from [Ponytail](https://github.com/DietrichGebert/ponytail) by Dietrich Gebert (MIT License), revision `c018488`, and [mattpocock/skills](https://github.com/mattpocock/skills) `codebase-design` (MIT License, Copyright (c) 2026 Matt Pocock), revision `558baad`.

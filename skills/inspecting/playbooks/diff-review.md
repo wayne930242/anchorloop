@@ -15,7 +15,7 @@ Keep the axes separate even when evaluated in one session.
 
 ### Standards
 
-Find each documented-standard violation and cite its source. Tool-enforced style is left to the tool; a design smell is a judgment call, with project precedent first, and so is code the change could drop or take from this codebase, the platform or an installed dependency: name the path or call that replaces it.
+Find each documented-standard violation and cite its source. Tool-enforced style is left to the tool; a design smell is a judgment call, with project precedent first: a second copy of a rule, a layer that only passes through, logic only a mock can reach, or code the change could drop or take from this codebase, the platform or an installed dependency. Name the path or call that replaces it.
 
 ### Spec
 

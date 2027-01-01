@@ -25,11 +25,11 @@
 ## Skill
 
 ```text
-anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
+anchorloop            循環卡 · playbook：autonomous-run、findings、pause、pickup
 ├─ answering        explain · compare
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
-├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · property-check（+ Mini SDD）
+├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · test-suite · property-check（+ Mini SDD）
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams、選用的逐項查證）
 ├─ integrating      receive-car · train · urgent-car（+ seams）
 ├─ deploying        deploy · rollback
@@ -63,10 +63,9 @@ pi install npm:pi-better-show   # 選用：human-feedback 與 visual-designing �
 4. 看驗證證據：最後一筆改動通過了哪些檢查，哪些仍是 `unknown`。
 
 委派工作時，子代理各跑自己的檢查，協調者逐一核對任務、子代理和檢查點的結果。
-[概念指南][verify-guide]說明分支有改動時要重跑什麼；若調查需要對每項新發現找反例，就選用[逐項查證 playbook][verification]。
+[概念指南][verify-guide]說明分支有改動時要重跑什麼。
 
 [verify-guide]: https://wayne930242.github.io/anchorloop/zh-tw/guide/concepts/#anchor
-[verification]: skills/coordinating/playbooks/verification.md
 
 ## 開發
 

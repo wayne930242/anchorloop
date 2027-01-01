@@ -9,11 +9,11 @@ description: skill 樹、每個入口 skill 的 anchor 與 playbook，以及它�
 ## Skill 樹
 
 ```text
-anchorloop            循環卡 · playbook：autonomous-run、pause、pickup
+anchorloop            循環卡 · playbook：autonomous-run、findings、pause、pickup
 ├─ answering        explain · compare
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
-├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · property-check（+ Mini SDD）
+├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · test-suite · property-check（+ Mini SDD）
 ├─ coordinating     graph · plan · checkpoints · briefs · accept · insert（+ seams、選用的逐項查證）
 ├─ integrating      receive-car · train · urgent-car（+ seams）
 ├─ deploying        deploy · rollback
@@ -52,7 +52,7 @@ flowchart LR
 
 | Skill | Anchor | Playbook |
 | --- | --- | --- |
-| `coding` | 驗證改動檔案的測試，加上專案的快速全樹檢查。改到共用程式碼時，也驗證其呼叫端。 | `bug-fix`、`feature`、`refactoring`、`perf`、`prototype`、`registered-flow`、`state-model`、`testing`、`property-check` |
+| `coding` | 驗證改動檔案的測試，加上專案的快速全樹檢查。改到共用程式碼時，也驗證其呼叫端。 | `bug-fix`、`feature`、`refactoring`、`perf`、`prototype`、`registered-flow`、`state-model`、`testing`、`test-suite`、`property-check` |
 | `investigating` | 精確的問題與它的完成界線：已回答，或精確指出缺少的證據。 | `research`、`diagnose` |
 | `inspecting` | 範圍內每一項都有結論與證據。 | `diff-review`、`qa-release` |
 | `answering` | 每個重要主張都附出處與證據等級。 | `explain`、`compare` |
@@ -71,33 +71,9 @@ flowchart LR
 `registered-flow` playbook 把一筆紀錄的狀態轉移集中登記在一份定義裡：只有一個地方能寫狀態，流程圖與測試都從定義產生，定義以外的寫入會讓檢查失敗。
 `state-model` playbook 把規則取決於多個參與者的重試、重啟或逾時如何交錯的流程，當成 TLA+ 模型檢查，找到的 bug 路徑變成會失敗的測試；它要花改動本身兩到三倍的 token，所以 `coding` 在設計檢查點提出、使用者同意才跑。
 
-用 `testing` 讓測試保持精簡：一個行為只證明一次，放在抓得到錯的最低一層；平常只跑受影響的測試，每次發版或每班列車的關卡只跑一次，大型測試只在發中版號以上時才跑；要刪測試，先證明另一個測試抓得到同樣的錯。覆蓋率不是目標，也不當關卡。它偏好小而能快速退回的發版，不靠加長關卡：只有退不回來的改動才需要先多做驗證。
+用 `testing` 寫測試：一個行為只證明一次，放在抓得到錯的最低一層；用 `test-suite` 讓整套保持精簡：平常只跑受影響的測試，每次發版或每班列車的關卡只跑一次，大型測試只在發中版號以上時才跑；要刪測試，先證明另一個測試抓得到同樣的錯。覆蓋率不是目標，也不當關卡。它偏好小而能快速退回的發版，不靠加長關卡：只有退不回來的改動才需要先多做驗證。
 
 規則已談定時，用 `property-check` 產生測試輸入或執行可重播的帶種子模擬，驗證實際程式是否遵守規則。
-
-</details>
-
-<details>
-<summary>`coordinating`：每收到一項發現就查證</summary>
-
-每份協調計畫都須核對任務、子代理和檢查點的結果。
-計畫明定要廣泛搜尋，且每項發現都要由獨立人選找反例時，才採用[逐項查證][verification]。
-先固定查證的版本，列出所有搜尋範圍，包括預期找不到問題的範圍。
-每有一項新的主張，就交給沒參與搜尋的查證者；其他搜尋可以繼續。
-
-取得儲存庫後，在 `skills/coordinating` 下執行：
-
-```sh
-node scripts/verify.mjs < references/verification.json
-```
-
-兩次搜尋都回報同一個引號欄位問題，所以 `ready` 只列一次 `quoted`，另列出空欄位問題 `empty`。
-尚未執行的匯出搜尋 `csv-export` 仍列在 `gaps.sources`。
-Playbook 示範如何在暫用副本加上 `quoted` 的反例再跑一次：`ready` 只剩 `empty`，`gaps.sources` 仍列出尚未執行的匯出搜尋。
-輔助腳本只讀一項任務的快照，列出查證範圍、證據位置、總耗時，以及工時、等待時間和預估費用的加總，並標出缺少的數字。
-腳本不替 ledger 記錄驗證執行，也不能核准改動；整合後的檢查、必要的審查與最後關卡照常執行。
-
-[verification]: https://github.com/wayne930242/anchorloop/blob/master/skills/coordinating/playbooks/verification.md
 
 </details>
 
@@ -127,3 +103,5 @@ Playbook 示範如何在暫用副本加上 `quoted` 的反例再跑一次：`rea
 - `autonomous-run`：使用者離開，執行自己朝一個判準推進。
 - `pause`：明確的暫停、離線、重啟，或即將壓縮 context。
 - `pickup`：接手或繼續前一輪的工作。
+
+`findings` playbook 處理審查者、機器人、關卡或你指出的問題：先重現，再修原因；同一種錯再次出現時，替它加一項專屬檢查。

@@ -25,12 +25,12 @@ Neither run establishes a pass-rate improvement.
 ## Skills
 
 ```text
-anchorloop            loop card · playbooks: autonomous-run, pause, pickup
+anchorloop            loop card · playbooks: autonomous-run, findings, pause, pickup
 ├─ answering        explain · compare
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
-├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · property-check  (+ Mini SDD)
-├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams, optional verification)
+├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · test-suite · property-check  (+ Mini SDD)
+├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams)
 ├─ integrating      receive-car · train · urgent-car  (+ seams)
 ├─ deploying        deploy · rollback
 ├─ writing          draft · tighten · comments · pr-description
@@ -63,10 +63,9 @@ pi install npm:pi-better-show   # optional: review pages for human-feedback and 
 4. Read the evidence: what passed on the final change and what remains `unknown`.
 
 When work is delegated, workers run their own checks and the coordinator accounts for every task, worker, and checkpoint.
-See [verification on a changed branch][verify-guide] for what to rerun, and the [optional per-finding verification playbook][verification] for investigations that need each finding challenged as it arrives.
+See [verification on a changed branch][verify-guide] for what to rerun.
 
 [verify-guide]: https://wayne930242.github.io/anchorloop/guide/concepts/#anchors
-[verification]: skills/coordinating/playbooks/verification.md
 
 ## Develop
 
