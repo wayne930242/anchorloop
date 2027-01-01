@@ -35,7 +35,7 @@ main 的種類（`coordinator`、`integrator`、`standing`）是 pi-straw-boss �
 以該 todo 啟動子代理時，這道檢查會一併交給子代理。
 子代理跑自己的 anchor；協調者負責計畫留給自己的檢查，例如在整合後的程式樹上做一次完整建置。
 
-<!-- 圖：pi-straw-boss 的 prompts/planning.md（todo check、checkpoint、item）；anchorloop 的 skills/coordinating/SKILL.md 與 skills/anchorloop/SKILL.md（Review、Delegation）。 -->
+<!-- 圖：pi-straw-boss 的 prompts/planning.md（todo check、checkpoint、item）；anchorloop 的 skills/coordinating/SKILL.md 與 skills/anchorloop/SKILL.md（Review）。 -->
 
 ```mermaid
 flowchart TD
@@ -58,7 +58,7 @@ pi-todo-ledger 為綁定分支的 todo 記錄實際執行的驗證，也認列�
 如果 todo 要求的檢查已在接收的提交上通過，且 ledger 認列，就不用因為換了工作階段而重跑。
 提交有變動時，依[重跑規則](/anchorloop/zh-tw/guide/concepts/#anchor)處理。
 多項任務整合後，在整合結果上跑檢查點自己的檢查。
-每份計畫都須核對所有任務與子代理的結果；[逐項查證](/anchorloop/zh-tw/guide/skills/)則是計畫明定需要時才用的 playbook。
+每份計畫都須核對所有任務與子代理的結果。
 
 </details>
 

@@ -18,23 +18,23 @@ Run the loop in [../anchorloop/SKILL.md](../anchorloop/SKILL.md) with one of the
 - One rule, one place. Where the change would copy a rule, move it to where both callers reach it.
 - A small interface over much behavior: callers pass what they have and learn nothing of order, storage or wire format. A layer whose deletion loses nothing goes.
 - Decisions are functions from input to result; the clock, network, disk and randomness are passed in at the edge. When a test would mock your own code, change the shape, not the test.
-- Room for the next change comes from that shape, not from options: name the likeliest one, see that it would touch one place, and leave it unbuilt.
+- Room for the next change comes from that shape, not from options.
 
-**Keep the tests few and plain.** One test proves one behavior: it goes in through the public entry, reads like the sentence it proves, and fails when that behavior breaks. Extend a test that is there before adding one. A long setup says the shape is wrong, so fix the shape.
+**Keep the tests few and plain.** One test proves one behavior: it goes in through the public entry, reads like the sentence it proves, and fails when that behavior breaks. Extend a test that is there before adding one. In new code a long setup says the shape is wrong: fix the shape. In old code it is a follow-up.
 
 Every part the task needs is finished, and validation of untrusted input, error handling that prevents data loss, security and accessibility stay whole.
 
 ## Anchor
 
-The check's commands name the test files covering the changed files and visible behavior (`pytest -q tests/test_parser.py`) and the project's fast or light checks (`Light checks` on a merge train), else CI's package-wide type check and lint. For shared code or changed exports, take the consumers' tests from the project's affected-test command or the import graph (`vitest related`), and run the repository's ratchets, config sweeps, and changelog checks.
+The check's commands name the test files covering the changed files and visible behavior (`pytest -q tests/test_parser.py`) and the project's fast or light checks (`Light checks` on a merge train), else CI's package-wide type check and lint. For shared code or changed exports, take the consumers' tests from the project's affected-test command or the import graph (`vitest related`), and run the repository's ratchets, config sweeps, and changelog checks; an answer of "everything" belongs to the release or train.
 
-The project's gates and large tests belong to the release or train, once, on the final tree of all its changes; a CI run is one, so push when the batch is ready, and open a PR only for a reviewer or a project rule that needs it.
+The project's gates run once per release or train, on the final tree of all its changes, with the large tests only for a minor or major release; a large test you add or edit runs once by itself. A CI run is a gate run: push when the batch is ready, and open a PR only for a reviewer or a project rule that needs it.
 
 When the project has no runnable way to drive the surface, building one (launch from an empty state, drive, evidence, cleanup) is the first change, and the reply lists each setup step a stand-in environment did that the target will not. When one change carries several fixes, each has a test case that only it turns green.
 
 ## Review
 
-A change the loop sends to review starts from [written premises](references/review-premises.md), set down before the first edit and carried in the reviewer's brief.
+A change the loop sends to review starts from [written premises](references/review-premises.md), set down before the first edit and carried in the reviewer's brief. What a rollback cannot undo (a dropped column, a payment, a message to customers) is split first: [test-suite](playbooks/test-suite.md) step 1.
 
 ## Spec first
 
@@ -48,7 +48,7 @@ When the user asks for a spec, or a user-owned trade-off, material ambiguity, or
 - [perf](playbooks/perf.md): a measured slowness to improve against a baseline.
 - [prototype](playbooks/prototype.md): disposable code that settles a design or behavior question.
 - [registered-flow](playbooks/registered-flow.md), beside the task's playbook: a change to the transitions of a record with a status or stage (order, request, ticket, job).
-- [state-model](playbooks/state-model.md): a design that hinges on interleavings, or a flow with recurring bugs; offer TLA+ and ask before running it.
+- [state-model](playbooks/state-model.md): a design that hinges on interleavings, or a flow with recurring bugs; offer TLA+ with its price (two to three times the change's tokens) and ask before running it.
 - [testing](playbooks/testing.md), beside the task's playbook when a change adds or edits tests: what deserves a test, at which layer, and how it proves something.
 - [test-suite](playbooks/test-suite.md): a slow, brittle, or doubled suite, a flaky gate, a test to remove, or which tests a release runs.
 - [property-check](playbooks/property-check.md), beside the task's playbook: parsers, serializers, data-leak boundaries, and clock or shared-slot logic.

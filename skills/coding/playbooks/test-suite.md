@@ -1,6 +1,6 @@
 # Test suite
 
-**You own what the suite costs and when it runs.** The suite is the smallest set in which every behavior that matters has a test that fails when it breaks ([testing](testing.md) writes one).
+**You own what the suite costs and when it runs.** The suite is the smallest set in which every behavior that matters has a test that fails when it breaks ([testing](testing.md) writes one); coverage is neither a target nor a gate.
 
 ## Run
 

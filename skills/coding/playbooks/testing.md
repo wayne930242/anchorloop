@@ -1,6 +1,6 @@
 # Testing
 
-**You own what the tests prove.** The suite is the smallest set in which every behavior that matters has a test that fails when it breaks; coverage is neither a target nor a gate. What a gate or a release runs, a flaky gate, and removing a test: [test-suite](test-suite.md).
+**You own what the tests prove.** What a gate or a release runs, a flaky gate, and removing a test: [test-suite](test-suite.md).
 
 1. **Look for the proof first.** Search for a test that already covers the behavior and extend it: a new row when the same rule meets an input that could fail differently, a new case for a distinct rule or outcome; an equivalent input needs neither. Add no test where a type, a lint rule, or a database constraint already rejects the fault, nor for framework behavior, a constant, or a plain pass-through.
 2. **Pick the lowest layer that can catch the fault.**

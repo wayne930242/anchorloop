@@ -14,7 +14,7 @@ anchorloop            loop card · playbooks: autonomous-run, findings, pause, p
 ├─ investigating    research · diagnose
 ├─ inspecting       diff-review · qa-release
 ├─ coding           bug-fix · feature · refactoring · perf · prototype · registered-flow · state-model · testing · test-suite · property-check  (+ Mini SDD)
-├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams, optional verification)
+├─ coordinating     graph · plan · checkpoints · briefs · accept · insert  (+ seams)
 ├─ integrating      receive-car · train · urgent-car  (+ seams)
 ├─ deploying        deploy · rollback
 ├─ writing          draft · tighten · comments
@@ -58,7 +58,7 @@ A playbook has an ownership line, numbered steps, and a `Reply:` line that sets 
 | `answering` | Every material claim carries its source and evidence grade. | `explain`, `compare` |
 | `writing` | A reader without the conversation's context: a fresh subagent can say what the text asks of its reader. | `draft`, `tighten`, `comments` |
 | `visual-designing` | The person's `visual` pass on rendered frames. The build starts from the accepted frames' path. | `compare`, `refine`, `motion` |
-| `coordinating` | The plan closed: every task complete on its promised outcome or reported blocked or dropped, every checkpoint's anchor passing on the tree it accepted, and every child accounted for as done, replaced, or dropped. | `verification` (optional); six seams a host binds |
+| `coordinating` | The plan closed: every task complete on its promised outcome or reported blocked or dropped, every checkpoint's anchor passing on the tree it accepted, and every child accounted for as done, replaced, or dropped. | Six seams a host binds |
 | `integrating` | Passing full gates and a review with no P0 or P1 cover the merged head, including any results retained by a [`same` re-cut](/anchorloop/guide/merge-train/). Each car's approval is quoted. | `receive-car`, `train`, `urgent-car` |
 | `deploying` | Each target runs the version that was shipped, read from the target, with its approval quoted. | `deploy`, `rollback` |
 | `solid-loop` | The validator is clean and every edited section passes the no-op test. | `apply-friction`, `author-skill`, `write-guard` |

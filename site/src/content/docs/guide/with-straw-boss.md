@@ -35,7 +35,7 @@ The coordinator writes one todo per task and sets its `check` before launch.
 A launch on that todo passes its check to the worker.
 The worker runs its own anchor; the coordinator keeps the separate checks assigned to its checkpoints, such as a full build of the joined tree.
 
-<!-- Diagram: pi-straw-boss prompts/planning.md (todo check, checkpoint, item); anchorloop skills/coordinating/SKILL.md and skills/anchorloop/SKILL.md (Review, Delegation). -->
+<!-- Diagram: pi-straw-boss prompts/planning.md (todo check, checkpoint, item); anchorloop skills/coordinating/SKILL.md and skills/anchorloop/SKILL.md (Review). -->
 
 ```mermaid
 flowchart TD
@@ -58,7 +58,7 @@ The coordinator reads each worker's diff and checks the ledger evidence; a worke
 A qualifying run of the todo's own check on the accepted head need not be repeated just because another session ran it.
 If the head changes, follow the [rerun rule](/anchorloop/guide/concepts/#anchors).
 When tasks come together, run the join's own check on the joined tree.
-Accounting for all tasks and children is part of every plan; [per-finding verification](/anchorloop/guide/skills/) is a separate playbook for plans that ask for it.
+Accounting for all tasks and children is part of every plan.
 
 </details>
 
