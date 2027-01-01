@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.27.4
 
 When you complain or ask why something went wrong, the agent now looks for the cause first, its own work included, and answers with the cause and the evidence instead of an apology.
 
