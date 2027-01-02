@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.28.0
+
+Lighter: on each coding task the agent reads about a third less, and the loop has four steps: state the check, act, verify, review.
+Before writing code it looks for the place the change belongs to, reuses what the project has, and follows a new option or route to everywhere its nearest sibling is declared, validated, registered, documented and tested.
+Tests are to be few and plain: one test proves one behavior through the public entry.
+Removed, because nearly nobody opened them: the per-finding verification script, the explain, compare, bootstrap and PR description playbooks, and the ADR and context formats.
+In two paired runs over 51 tasks of open-source projects it passed as many as 3.27.4, and a blind comparison of the patches showed no clear difference in overall quality.
+
+更輕：每件寫程式的工作，代理要讀的說明少了約三成，流程剩四步：先定檢查方式、動手、驗證、審查。
+寫程式前，代理會先找這個改動該放在哪裡，沿用專案已有的東西；新增選項或路由時，會找出最像的那一個在哪裡宣告、檢查、註冊、寫進文件和測試，逐一補上。
+測試要少而直接：一個測試從公開的入口證明一件事。
+移除幾乎沒人打開的內容：逐項查證的腳本、解釋、比較、初始建置和 PR 說明的流程，以及架構決策和領域詞彙的格式檔。
+兩輪對照實測共 51 個開源專案的任務，通過數和 3.27.4 相當；不看來源比較兩版寫的程式，整體品質看不出明顯差別。
+
 ## 3.27.4
 
 When you complain or ask why something went wrong, the agent now looks for the cause first, its own work included, and answers with the cause and the evidence instead of an apology.
