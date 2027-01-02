@@ -7,7 +7,7 @@ description: Use when doing loop work (change, check, iterate) that no skill was
 
 The target project's instructions and an exact project skill govern where they speak. Open the first reply with one line restating the user's goal; when the evidence rules out the change asked for, show it and stop.
 
-Size the work to the request. A small change (one visible behavior, wording, a style, one rule line) is made directly, shown by one named check and delivered: no spec, reviewer, child or new check, unless Review below names it. When it looks bigger, deliver the small part first and name the rest in one line for the user to pick.
+Size the work to the request. A small change (one visible behavior, wording, a style, one rule line) is made directly, shown by one named check and delivered: no spec, reviewer or child, and no new check but a bug's regression test, unless Review below names it. When it looks bigger, deliver the small part first and name the rest in one line for the user to pick.
 
 ## The loop
 
